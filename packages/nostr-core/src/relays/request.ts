@@ -159,3 +159,69 @@ export async function loadEventById(
   const trovati = await requestEvents(pool, relays, { ids: [id], limit: 1 }, opzioni)
   return trovati[0] ?? null
 }
+
+export interface PagingOptions extends OpzioniLettura {
+  /** How many events to ask for per page; relays may cap it lower. */
+  pageSize?: number
+  /** A ceiling on the events read in all, across relays and pages. */
+  maxEvents?: number
+}
+
+/**
+ * Reads **every** event matching the filter, paging backwards relay by relay.
+ *
+ * Relays apply `limit` by `created_at`, and each one caps it at its own size:
+ * a single request returns an arbitrary slice of a large catalogue — for an
+ * imported podcast, whatever was signed last during the import. So each relay
+ * is paged on its own with `until` (inclusive: several events can share a
+ * second, deduplication is by id). A relay is exhausted when a page brings
+ * nothing new; before giving up it is asked once more with `until - 1`, since
+ * a page filled by a single second would otherwise stop the scroll. It is the
+ * same walk the media-manager's feed service does.
+ */
+export async function requestAllPages(
+  pool: RelayPool,
+  relays: readonly string[],
+  filter: Filtro,
+  options: PagingOptions = {},
+): Promise<NostrEvent[]> {
+  const pageSize = options.pageSize ?? 500
+  const maxEvents = options.maxEvents ?? 5_000
+  const seen = new Map<string, NostrEvent>()
+
+  await Promise.all(
+    mergeRelayLists(relays).map(async (relay) => {
+      const fromThisRelay = new Set<string>()
+      let until: number | undefined
+      let retried = false
+      while (seen.size < maxEvents) {
+        const page = await requestEvents(
+          pool,
+          [relay],
+          { ...filter, limit: pageSize, ...(until !== undefined ? { until } : {}) },
+          options,
+        )
+        let fresh = 0
+        let oldest: number | undefined
+        for (const e of page) {
+          if (!seen.has(e.id)) seen.set(e.id, e)
+          if (!fromThisRelay.has(e.id)) {
+            fromThisRelay.add(e.id)
+            fresh++
+          }
+          oldest = oldest === undefined ? e.created_at : Math.min(oldest, e.created_at)
+        }
+        if (fresh > 0 && oldest !== undefined) {
+          until = oldest
+          retried = false
+        } else if (until !== undefined && !retried && until > 0) {
+          until -= 1
+          retried = true
+        } else {
+          break
+        }
+      }
+    }),
+  )
+  return [...seen.values()]
+}

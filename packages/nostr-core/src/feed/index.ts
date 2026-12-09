@@ -4,6 +4,7 @@ import { normalizzaBaseUrl } from '../services/http.js'
 import { podcastGuidPerUrl } from '../utils/uuid.js'
 
 export * from './indirizzo.js'
+export * from './build.js'
 
 /**
  * The podcast's RSS feed: the client does not generate it, it governs it.
@@ -168,7 +169,7 @@ export function riassumiFeedPodcast(xml: string): RiassuntoFeed {
       `${senzaPeso} episodi con length="0": il servizio non ha potuto misurare il file, alcune app li scartano`,
     )
   }
-  const saltati = /<!--\s*saltati:\s*(\d+)/i.exec(xml)
+  const saltati = /<!--\s*(?:saltati|skipped):\s*(\d+)/i.exec(xml)
   if (saltati && Number(saltati[1]) > 0) {
     problemi.push(`${saltati[1]} episodi saltati dal servizio perché senza audio`)
   }

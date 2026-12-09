@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Brevi articoli &amp; test</title>
+    <description>A show &lt;for&gt; testing</description>
+    <link>https://example.com/show</link>
+    <language>it</language>
+    <generator>NostrMediaClient</generator>
+    <atom:link href="https://npub1.example/feed.xml" rel="self" type="application/rss+xml"/>
+    <podcast:guid>2977094a-c6b7-5d6c-9886-e3337ff33d87</podcast:guid>
+    <image>
+      <url>https://blossom.example/cover.png</url>
+      <title>Brevi articoli &amp; test</title>
+      <link>https://example.com/show</link>
+    </image>
+    <itunes:image href="https://blossom.example/cover.png"/>
+    <itunes:author>Pippo</itunes:author>
+    <itunes:owner>
+      <itunes:name>Pippo</itunes:name>
+      <itunes:email>owner@example.com</itunes:email>
+    </itunes:owner>
+    <itunes:category text="News">
+      <itunes:category text="Daily News"/>
+    </itunes:category>
+    <itunes:category text="Kids &amp; Family"/>
+    <itunes:category text="Arts"/>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>serial</itunes:type>
+    <podcast:person role="host" group="cast" href="https://example.com/pippo">Pippo</podcast:person>
+    <podcast:value type="lightning" method="keysend" suggested="0.00000005">
+      <podcast:valueRecipient name="Pippo" type="node" address="03abc" split="100"/>
+    </podcast:value>
+    <podcast:funding url="https://example.com/support">Support us</podcast:funding>
+    <lastBuildDate>Mon, 20 Oct 2025 22:43:20 +0000</lastBuildDate>
+    <item>
+      <title>Same second</title>
+      <description>Tie on date</description>
+      <content:encoded><![CDATA[Tie on date]]></content:encoded>
+      <guid isPermaLink="false">0000000000000000000000000000000000000000000000000000000000000005</guid>
+      <pubDate>Mon, 20 Oct 2025 22:43:20 +0000</pubDate>
+      <link>https://njump.me/nevent1qqsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpgzyz46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kqcyqqqqqds3ums60</link>
+      <enclosure url="https://blossom.example/ep5.mp3" type="audio/mpeg" length="999"/>
+    </item>
+    <item>
+      <title>Episode 2</title>
+      <description>Second</description>
+      <content:encoded><![CDATA[Second]]></content:encoded>
+      <guid isPermaLink="false">0000000000000000000000000000000000000000000000000000000000000003</guid>
+      <pubDate>Mon, 20 Oct 2025 22:43:20 +0000</pubDate>
+      <link>https://njump.me/nevent1qqsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqczyz46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kqcyqqqqqdsnqqnm3</link>
+      <itunes:image href="https://blossom.example/ep2.png"/>
+      <!-- unknown length: the file's size could not be read -->
+      <enclosure url="https://blossom.example/ep2.mp3" type="audio/mpeg" length="0"/>
+      <podcast:episode>2.5</podcast:episode>
+      <itunes:episodeType>bonus</itunes:episodeType>
+    </item>
+    <item>
+      <title>Episode 1 replaced</title>
+      <description>Newer version</description>
+      <content:encoded><![CDATA[Newer version]]></content:encoded>
+      <guid isPermaLink="false">anchor-guid-1</guid>
+      <pubDate>Fri, 14 Jul 2017 02:40:00 +0000</pubDate>
+      <link>https://njump.me/nevent1qqsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqszyz46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46kqcyqqqqqdss8wh8j</link>
+      <enclosure url="https://blossom.example/ep1b.mp3" type="audio/mpeg" length="12345"/>
+      <itunes:explicit>true</itunes:explicit>
+    </item>
+    <!-- skipped: 1 without audio -->
+    <!-- duplicates dropped: 1 -->
+  </channel>
+</rss>

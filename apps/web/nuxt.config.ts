@@ -134,6 +134,19 @@ export default defineNuxtConfig({
       feedDominiGestiti: false,
       /** Where the managed subdomains live: `<name>.<suffix>`. A placeholder until the NMC domain. */
       feedSubdomainSuffix: 'duckdns.org',
+
+      /*
+       * The feed as a static file on the key's NIP-5A root site (nsite).
+       *
+       * The gateway is only where the feed is *read* from: any NIP-5A gateway
+       * serves the same signed bytes, so it can be swapped without republishing.
+       * Its URL, however, is what podcast apps subscribe to — see docs/NSITE.md
+       * before handing it out. The relay is the gateway's own: the manifest is
+       * sent there too, so the gateway finds it without searching the outbox.
+       * Empty relay = only the write relays.
+       */
+      nsiteGateway: 'https://nsite.run',
+      nsiteRelay: 'wss://nsite.run',
     },
   },
 })

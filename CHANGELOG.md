@@ -21,6 +21,31 @@ Two things are worth knowing when reading what follows:
 
 ---
 
+## 2026-12-09 — The podcast feed as a static file on nsite (NIP-5A), trial
+
+Developed on `feature/nsite-feed`, on top of `feature/migrazione-podcast`; not
+merged. Details and reasons in [`docs/NSITE.md`](docs/NSITE.md).
+
+### Added
+
+- `buildPodcastFeed`: the client builds the same RSS document the media-manager
+  serves, checked byte for byte against the service's own builder on the same
+  events.
+- `nsite` module: root-site manifests (kind 15128) that change one path and
+  keep the rest of the key's site, the aggregate hash, gateway URLs, base36
+  labels.
+- `requestAllPages`: every event of a filter, paged backwards relay by relay.
+- «RSS feed on nsite» card in the profile: prepare, upload and sign, check the
+  way a gateway does, and reverse-proxy snippets for a domain of one's own.
+- `NUXT_PUBLIC_NSITE_GATEWAY` and `NUXT_PUBLIC_NSITE_RELAY`, defaulting to
+  nsite.run.
+
+### Changed
+
+- The feed summary also reads the English `skipped` comment.
+
+---
+
 ## 2026-11-02 — What the first manual tests of scenario B found
 
 Developed on `feature/migrazione-podcast`. The first story of the manual test

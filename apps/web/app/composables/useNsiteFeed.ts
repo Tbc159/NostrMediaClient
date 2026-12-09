@@ -1,0 +1,333 @@
+import {
+  buildPodcastFeed,
+  buildRootManifest,
+  loadReplaceable,
+  mergeRelayLists,
+  normalizeNsitePath,
+  nsiteFiles,
+  nsiteGatewayUrl,
+  nsiteHashFor,
+  NSITE_ROOT_KIND,
+  requestAllPages,
+  riassumiFeedPodcast,
+  sha256Hex,
+  type BuiltFeed,
+  type NostrEvent,
+  type RiassuntoFeed,
+} from '@nmc/nostr-core'
+
+import { renderMarkdown } from './useMarkdown'
+
+export interface NsiteFeedDraft {
+  built: BuiltFeed
+  sha256: string
+  /** The public URL on the gateway. */
+  url: string
+  /** The root manifest on the relays now, if any. */
+  manifest: NostrEvent | null
+  /** True when the manifest already serves exactly these bytes at the path. */
+  upToDate: boolean
+  /** Enclosures whose size could not be read from the browser. */
+  unknownLengths: number
+}
+
+export interface ServerCheck {
+  server: string
+  ok: boolean
+  detail: string
+}
+
+export interface NsiteFeedCheck {
+  manifest: NostrEvent
+  sha256: string
+  servers: ServerCheck[]
+  summary: RiassuntoFeed | null
+}
+
+/**
+ * The podcast's RSS feed as a static file on the key's NIP-5A root site.
+ *
+ * The client builds the feed from the key's own events — the same document
+ * the media-manager serves, see `buildPodcastFeed` — uploads it to Blossom
+ * and signs a kind 15128 manifest that maps the chosen path to its hash. Any
+ * NIP-5A gateway then serves it at `https://<npub>.<gateway>/<path>`, and a
+ * reverse proxy on the creator's own domain can serve the same bytes under a
+ * name that is theirs.
+ *
+ * A static feed does not update itself: after each new episode it has to be
+ * built and published again. Building is free — when the bytes are the ones
+ * already published nothing is signed — so «Prepare» can be pressed at will.
+ *
+ * Checking cannot go through the gateway: its responses carry no CORS headers,
+ * so the browser may not read them. It does what the gateway does instead —
+ * reads the manifest from the relays and the blob from Blossom, and checks the
+ * hash — which is what the gateway will serve.
+ */
+export function useNsiteFeed() {
+  const pool = useRelayPool()
+  const identity = useIdentity()
+  const config = useClientConfig()
+  const blossom = useBlossom()
+  const publisher = usePublish()
+  const { public: pub } = useRuntimeConfig()
+
+  const gateway = computed(() => String(pub.nsiteGateway ?? '').trim())
+  const nsiteRelay = computed(() => String(pub.nsiteRelay ?? '').trim())
+
+  /** The relays to read the key's events and manifest from. */
+  const sources = computed(() =>
+    mergeRelayLists(
+      config.value.readRelays,
+      config.value.writeRelays,
+      nsiteRelay.value ? [nsiteRelay.value] : [],
+    ),
+  )
+  /** Where the manifest goes: the write relays, plus the gateway's own relay when there is one. */
+  const destinations = computed(() =>
+    mergeRelayLists(config.value.writeRelays, nsiteRelay.value ? [nsiteRelay.value] : []),
+  )
+
+  const busy = ref<null | 'preparing' | 'publishing' | 'checking'>(null)
+  const error = ref<string | null>(null)
+  const draft = ref<NsiteFeedDraft | null>(null)
+  const check = ref<NsiteFeedCheck | null>(null)
+  const uploadedTo = ref<string[]>([])
+
+  function url(path: string): string | null {
+    if (!identity.pubkey || !gateway.value) return null
+    try {
+      return nsiteGatewayUrl(gateway.value, identity.pubkey, path)
+    } catch {
+      return null
+    }
+  }
+
+  /** Reads the size of each enclosure with a HEAD; `null` where the server does not say. */
+  async function enclosureLengths(urls: string[]): Promise<Map<string, number | null>> {
+    const lengths = new Map<string, number | null>()
+    const queue = [...new Set(urls)]
+    const worker = async (): Promise<void> => {
+      for (let u = queue.shift(); u !== undefined; u = queue.shift()) {
+        try {
+          const res = await fetch(u, { method: 'HEAD', redirect: 'follow' })
+          const n = Number(res.headers.get('content-length'))
+          lengths.set(u, res.ok && Number.isFinite(n) && n > 0 ? n : null)
+        } catch {
+          lengths.set(u, null)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: 6 }, worker))
+    return lengths
+  }
+
+  /** Builds the feed and compares it with what the root site serves now. Signs nothing. */
+  async function prepare(rawPath: string): Promise<boolean> {
+    error.value = null
+    draft.value = null
+    check.value = null
+    uploadedTo.value = []
+    publisher.azzera()
+    if (!pool || !identity.pubkey) {
+      error.value = 'Sign in with the podcast’s key first.'
+      return false
+    }
+    const pubkey = identity.pubkey
+    busy.value = 'preparing'
+    try {
+      const path = normalizeNsitePath(rawPath)
+      const feedUrl = url(path)
+      if (!feedUrl) throw new Error('No NIP-5A gateway is configured (NUXT_PUBLIC_NSITE_GATEWAY).')
+
+      const [card, profile, manifest, episodes] = await Promise.all([
+        loadReplaceable(pool, sources.value, { kind: 10154, pubkey }, { timeoutMs: 8000 }),
+        loadReplaceable(pool, sources.value, { kind: 0, pubkey }, { timeoutMs: 8000 }),
+        loadReplaceable(
+          pool,
+          sources.value,
+          { kind: NSITE_ROOT_KIND, pubkey },
+          { timeoutMs: 8000 },
+        ),
+        requestAllPages(
+          pool,
+          sources.value,
+          { kinds: [54], authors: [pubkey] },
+          { timeoutMs: 8000 },
+        ),
+      ])
+      if (!card) {
+        throw new Error(
+          'This key has no podcast card (kind 10154) on the relays read: a feed needs one for its channel.',
+        )
+      }
+
+      const audioUrls = episodes.flatMap((e) =>
+        e.tags.filter((t) => t[0] === 'audio' && t[1]).map((t) => t[1] as string),
+      )
+      const lengths = await enclosureLengths(audioUrls)
+      const built = await buildPodcastFeed({
+        card,
+        profile,
+        episodes,
+        pubkey,
+        feedUrl,
+        enclosureLengths: lengths,
+        relayHints: config.value.writeRelays.slice(0, 2),
+        markdownToHtml: renderMarkdown,
+      })
+      const sha256 = await sha256Hex(built.xml)
+      const unknownLengths = built.episodes.filter((e) => {
+        const first = e.tags.find((t) => t[0] === 'audio')?.[1]
+        return first ? lengths.get(first) == null : false
+      }).length
+
+      draft.value = {
+        built,
+        sha256,
+        url: feedUrl,
+        manifest,
+        upToDate: manifest ? nsiteHashFor(manifest, path) === sha256 : false,
+        unknownLengths,
+      }
+      return true
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    } finally {
+      busy.value = null
+    }
+  }
+
+  /** Uploads the prepared feed to Blossom, then signs and publishes the root manifest. */
+  async function publish(rawPath: string): Promise<boolean> {
+    const d = draft.value
+    if (!d || !identity.pubkey) return false
+    error.value = null
+    busy.value = 'publishing'
+    try {
+      const path = normalizeNsitePath(rawPath)
+      const blob = new Blob([d.built.xml], { type: 'application/rss+xml' })
+      const { descrittore, copie } = await blossom.carica(blob, {
+        mime: 'application/rss+xml',
+        nome: path.slice(path.lastIndexOf('/') + 1),
+      })
+      if (descrittore.sha256 !== d.sha256) {
+        throw new Error(
+          `The Blossom server stored different bytes (${descrittore.sha256.slice(0, 12)}…): the feed was altered on the way, nothing was signed.`,
+        )
+      }
+      uploadedTo.value = copie
+
+      // Read the manifest again right before signing: another device or tool
+      // may have changed the root site since «Prepare», and building on a
+      // stale version would drop its paths.
+      const latest =
+        (pool
+          ? await loadReplaceable(
+              pool,
+              sources.value,
+              { kind: NSITE_ROOT_KIND, pubkey: identity.pubkey },
+              { timeoutMs: 8000 },
+            )
+          : null) ?? d.manifest
+      const template = await buildRootManifest({
+        previous: latest,
+        files: [{ path, sha256: d.sha256 }],
+        servers: copie,
+        now: Math.floor(Date.now() / 1000),
+      })
+      const signed = await identity.firma(template)
+      const ok = await publisher.pubblica(signed, destinations.value, { strategia: 'tutti' })
+      if (ok) draft.value = { ...d, manifest: signed, upToDate: true }
+      return ok
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    } finally {
+      busy.value = null
+    }
+  }
+
+  /** Does what a gateway does: manifest from the relays, blob from Blossom, hash checked. */
+  async function verify(rawPath: string): Promise<boolean> {
+    error.value = null
+    check.value = null
+    if (!pool || !identity.pubkey) return false
+    busy.value = 'checking'
+    try {
+      const path = normalizeNsitePath(rawPath)
+      const manifest = await loadReplaceable(
+        pool,
+        sources.value,
+        { kind: NSITE_ROOT_KIND, pubkey: identity.pubkey },
+        { timeoutMs: 8000 },
+      )
+      if (!manifest) throw new Error('No root site manifest (kind 15128) found on the relays read.')
+      const sha256 = nsiteHashFor(manifest, path)
+      if (!sha256) {
+        const paths = nsiteFiles(manifest).map((f) => f.path)
+        throw new Error(
+          `The root site has no ${path}. It has: ${paths.length ? paths.join(', ') : 'no files'}.`,
+        )
+      }
+      // The servers the manifest names, as a gateway tries them first; the
+      // configured ones only when it names none.
+      const declared = manifest.tags
+        .filter((t) => t[0] === 'server' && t[1])
+        .map((t) => (t[1] as string).replace(/\/+$/, ''))
+      const candidates = declared.length ? declared : config.value.blossomServers
+      const results: ServerCheck[] = []
+      let summary: RiassuntoFeed | null = null
+      for (const server of candidates) {
+        try {
+          const res = await fetch(`${server}/${sha256}`)
+          if (!res.ok) {
+            results.push({ server, ok: false, detail: `HTTP ${res.status}` })
+            continue
+          }
+          const bytes = new Uint8Array(await res.arrayBuffer())
+          const got = await sha256Hex(bytes)
+          if (got !== sha256) {
+            results.push({ server, ok: false, detail: 'served bytes with a different hash' })
+            continue
+          }
+          results.push({
+            server,
+            ok: true,
+            detail: `${bytes.length} bytes, ${res.headers.get('content-type') ?? 'no content type'}`,
+          })
+          summary ??= riassumiFeedPodcast(new TextDecoder().decode(bytes))
+        } catch (e) {
+          results.push({
+            server,
+            ok: false,
+            detail: e instanceof Error ? e.message : 'not reachable from the browser',
+          })
+        }
+      }
+      check.value = { manifest, sha256, servers: results, summary }
+      return results.some((r) => r.ok)
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    } finally {
+      busy.value = null
+    }
+  }
+
+  return {
+    gateway,
+    nsiteRelay,
+    destinations,
+    busy,
+    error,
+    draft,
+    check,
+    uploadedTo,
+    publisher,
+    url,
+    prepare,
+    publish,
+    verify,
+  }
+}

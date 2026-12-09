@@ -1,0 +1,126 @@
+{
+  "pubkey": "abababababababababababababababababababababababababababababababab",
+  "card": {
+    "id": "0000000000000000000000000000000000000000000000000000000000000064",
+    "pubkey": "abababababababababababababababababababababababababababababababab",
+    "kind": 10154,
+    "created_at": 1760000000,
+    "content": "",
+    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "tags": [
+      ["title", "Brevi articoli & test"],
+      ["description", "A show <for> testing"],
+      ["image", "blossom.example/cover.png"],
+      ["website", "https://example.com/show"],
+      ["language", "IT"],
+      ["email", "owner@example.com"],
+      ["category", "News", "Daily News"],
+      ["category", "Kids & Family"],
+      ["category", "Arts"],
+      ["category", "Ignored"],
+      ["type", "serial"],
+      ["person", "Pippo", "host", "cast", "", "example.com/pippo"],
+      ["value", "lightning", "keysend", "0.00000005"],
+      ["value-recipient", "Pippo", "node", "03abc", "100"],
+      ["funding", "https://example.com/support", " Support us "],
+      ["i", "podcast:guid:2977094a-c6b7-5d6c-9886-e3337ff33d87"]
+    ]
+  },
+  "profile": {
+    "id": "0000000000000000000000000000000000000000000000000000000000000065",
+    "pubkey": "abababababababababababababababababababababababababababababababab",
+    "kind": 0,
+    "created_at": 1760000000,
+    "content": "{\"name\": \"Pippo\"}",
+    "tags": [],
+    "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "episodes": [
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000001",
+      "pubkey": "abababababababababababababababababababababababababababababababab",
+      "kind": 54,
+      "created_at": 1761000000,
+      "content": "",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "tags": [
+        ["title", "Episode 1 \"quoted\""],
+        ["description", "First <b>one</b>"],
+        ["audio", "https://blossom.example/ep1.mp3", "audio/mpeg"],
+        ["audio", "https://mirror.example/ep1.ogg", "audio/ogg"],
+        ["duration", "3600"],
+        ["published_at", "1500000000"],
+        ["i", "podcast:item:guid:anchor-guid-1"],
+        ["season", "1"],
+        ["episode", "1"],
+        ["episode-type", "full"],
+        ["transcript", "https://example.com/ep1.vtt", "text/vtt"],
+        ["chapters", "https://example.com/ep1.json"]
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000002",
+      "pubkey": "abababababababababababababababababababababababababababababababab",
+      "kind": 54,
+      "created_at": 1761000100,
+      "content": "",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "tags": [
+        ["title", "Episode 1 replaced"],
+        ["description", "Newer version"],
+        ["audio", "https://blossom.example/ep1b.mp3", "audio/mpeg"],
+        ["published_at", "1500000000"],
+        ["i", "podcast:item:guid:anchor-guid-1"],
+        ["content-warning", ""]
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000003",
+      "pubkey": "abababababababababababababababababababababababababababababababab",
+      "kind": 54,
+      "created_at": 1761000200,
+      "content": "",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "tags": [
+        ["title", "Episode 2"],
+        ["description", "Second"],
+        ["image", "https://blossom.example/ep2.png"],
+        ["audio", "https://blossom.example/ep2.mp3", "audio/mpeg"],
+        ["episode", "2.5"],
+        ["episode-type", "bonus"]
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000004",
+      "pubkey": "abababababababababababababababababababababababababababababababab",
+      "kind": 54,
+      "created_at": 1761000300,
+      "content": "",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "tags": [
+        ["title", "No audio"],
+        ["description", "Text only"],
+        ["audio", "https://blossom.example/x.txt", "text/plain"]
+      ]
+    },
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000005",
+      "pubkey": "abababababababababababababababababababababababababababababababab",
+      "kind": 54,
+      "created_at": 1761000200,
+      "content": "",
+      "sig": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "tags": [
+        ["title", "Same second"],
+        ["description", "Tie on date"],
+        ["audio", "https://blossom.example/ep5.mp3", "audio/mpeg"]
+      ]
+    }
+  ],
+  "feedUrl": "https://npub1.example/feed.xml",
+  "lengths": {
+    "https://blossom.example/ep1b.mp3": 12345,
+    "https://blossom.example/ep2.mp3": null,
+    "https://blossom.example/ep5.mp3": 999
+  }
+}

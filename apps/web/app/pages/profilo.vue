@@ -1120,6 +1120,10 @@ const valori = { nome, nomeVisualizzato, immagine, copertina, sito, nip05, lud16
         -->
         <MediaFeedRss />
 
+        <ClientOnly>
+          <MediaFeedNsite />
+        </ClientOnly>
+
         <!-- ─────────── The podcasts I am an author of (NIP-F4) ─────────── -->
         <BaseCard
           title="Podcast di cui sono autore"
