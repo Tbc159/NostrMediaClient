@@ -715,7 +715,7 @@ onMounted(async () => {
       <h1 class="text-xl font-semibold tracking-tight">Carica media</h1>
       <p class="mt-1 text-sm text-[var(--testo-tenue)]">
         Il file va su un server Blossom. Solo dopo, e solo se vuoi, un evento Nostr ne dichiara
-        l’indirizzo. Per un episodio di podcast c’è la scheda
+        l’indirizzo. Per un episodio di podcast c’è la sezione
         <NuxtLink to="/podcast" class="underline">Podcast</NuxtLink>
         .
       </p>
@@ -1176,6 +1176,9 @@ onMounted(async () => {
             su Blossom.
             <strong>Puoi fermarti qui</strong>
             : il file è raggiungibile dal suo indirizzo anche senza pubblicare alcun evento.
+            <div v-if="!perPodcast" class="mt-2">
+              <BaseButton size="sm" to="/media">Fine, senza post</BaseButton>
+            </div>
           </BaseAlert>
 
           <div class="flex flex-wrap gap-2">
@@ -1215,7 +1218,7 @@ onMounted(async () => {
     <ClientOnly>
       <BaseCard
         v-if="upload.caricati.value.length"
-        title="4 · Pubblica un evento"
+        :title="perPodcast ? '4 · Pubblica un evento' : '4 · Condividi in un post (facoltativo)'"
         subtitle="Un evento Nostr che punta ai file. Facoltativo e separato dal caricamento."
       >
         <form class="flex flex-col gap-4" @submit.prevent="componi">

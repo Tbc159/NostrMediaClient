@@ -410,5 +410,24 @@
     "free": "free",
     "note": "Note",
     "coordinate": "The answer points at the event’s coordinate, not its id: calendar events can be edited, and tying the answer to the id would hook it to a version the organiser may replace."
+  },
+  "media": {
+    "lead": "Files on your Blossom servers, and the posts that use them.",
+    "upload": "Upload media",
+    "what": "the media",
+    "none": "You have not published any media yet.",
+    "first": "Upload the first file",
+    "all": "All media",
+    "types": {
+      "image": "Images",
+      "audio": "Audio",
+      "video": "Video",
+      "file": "Files"
+    }
+  },
+  "audio": {
+    "title": "Process audio",
+    "lead": "Prepare a recording before publishing it: remove dead pauses, even out the voices, listen again. The file stays here.",
+    "soon": "Audio processing needs the external service, which is not available yet. To publish now, process the file with your own audio editor and upload it."
   }
 }

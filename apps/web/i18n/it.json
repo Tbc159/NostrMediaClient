@@ -410,5 +410,24 @@
     "free": "libero",
     "note": "Nota",
     "coordinate": "La risposta punta alla coordinata dell’evento e non al suo id: gli eventi di calendario si possono modificare, e legarla all’id la aggancerebbe a una versione che l’organizzatore può sostituire."
+  },
+  "media": {
+    "lead": "I file sui tuoi server Blossom e i post che li usano.",
+    "upload": "Carica media",
+    "what": "i media",
+    "none": "Non hai ancora pubblicato media.",
+    "first": "Carica il primo file",
+    "all": "Tutti i media",
+    "types": {
+      "image": "Immagini",
+      "audio": "Audio",
+      "video": "Video",
+      "file": "File"
+    }
+  },
+  "audio": {
+    "title": "Elabora audio",
+    "lead": "Prepara una registrazione prima di pubblicarla: togli le pause morte, porta le voci allo stesso volume, riascolta. Il file resta qui.",
+    "soon": "L’elaborazione audio richiede il servizio esterno, che non è ancora disponibile. Per pubblicare adesso, elabora il file con un tuo programma audio e caricalo."
   }
 }

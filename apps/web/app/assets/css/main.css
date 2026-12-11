@@ -186,6 +186,16 @@
   }
 }
 
+/* A part of the page that is shown but cannot be used yet («coming soon»). */
+@utility soonset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 @utility superficie {
   background-color: var(--superficie);
   border-color: var(--bordo);
