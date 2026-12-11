@@ -48,5 +48,144 @@
     "pickHour": "Pick the hour",
     "pickMinutes": "Pick the minutes",
     "cancel": "Cancel"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "extension": "Browser extension (NIP-07)",
+    "extensionHint": "Recommended. The key stays in the extension; NostrPad asks it to sign.",
+    "noExtension": "No extension found. Install one (Alby, nos2x) and reload the page.",
+    "connectExtension": "Connect the extension",
+    "remote": "Remote signer (NIP-46)",
+    "remoteHint": "A bunker address, or a nostrconnect code for your signer app.",
+    "nsec": "Your nsec, with a password",
+    "nsecHint": "Import your private key. It is stored encrypted in this browser only.",
+    "privateKey": "Private key",
+    "privateKeyHint": "nsec1… or 64 hexadecimal characters.",
+    "password": "Password",
+    "passwordInfo": "Encrypts the key in this browser. It cannot be recovered.",
+    "repeat": "Repeat the password",
+    "useKey": "Use this key",
+    "readOnly": "Read only",
+    "readOnlyHint": "Just your public key: you can look at everything but publish nothing.",
+    "publicKey": "Public key",
+    "publicKeyHint": "npub1…, nprofile1… or hexadecimal.",
+    "enterReadOnly": "Enter read-only",
+    "passwordsDiffer": "The two passwords are different.",
+    "passwordTooShort": "The password needs at least 8 characters.",
+    "noKey": "No key yet?",
+    "createOne": "Create one"
+  },
+  "gate": {
+    "title": "Sign in to continue",
+    "text": "This section shows {what} you published. An identity is needed to know which ones.",
+    "firstTime": "First time? Start here"
+  },
+  "home": {
+    "tagline": "your Nostr publishing pad",
+    "title": "Everything you publish on Nostr, in one place.",
+    "lead": "Notes, articles, events, media and your podcast, signed with your own key and kept on the relays and servers you choose.",
+    "start": "Get started",
+    "haveKey": "I already have a key",
+    "todayTitle": "What you can do today",
+    "footer": "Open source · runs in your browser",
+    "features": {
+      "writing": {
+        "title": "Short posts and long articles",
+        "text": "Write notes and long-form articles; keep drafts in this browser or encrypted on your relays."
+      },
+      "events": {
+        "title": "Calendar events",
+        "text": "Publish dated or timed events and answer other people’s invitations."
+      },
+      "media": {
+        "title": "Media on Blossom",
+        "text": "Upload images, video and files, copied to every Blossom server you list."
+      },
+      "podcast": {
+        "title": "Your podcast, with its own feed",
+        "text": "Show, episodes and an RSS feed published on nsite: podcast apps read it, no host required."
+      },
+      "key": {
+        "title": "Your key, your way",
+        "text": "Sign with a browser extension or with your key protected by a password."
+      },
+      "settings": {
+        "title": "Settings that follow you",
+        "text": "Your relays and Blossom servers live with your key, so every device finds them."
+      }
+    },
+    "soon": {
+      "delegated": "Delegated signing and remote signers (NIP-46)",
+      "domains": "Managed feed domains",
+      "lightning": "Lightning payments, value for value",
+      "imageEditing": "Image editing before upload"
+    }
+  },
+  "welcome": {
+    "title": "Welcome to NostrPad",
+    "lead": "Four short steps and you are ready to publish.",
+    "continue": "Continue",
+    "steps": {
+      "key": "Your key",
+      "lists": "Relays and Blossom",
+      "services": "Optional services",
+      "ready": "Ready"
+    },
+    "key": {
+      "createTitle": "Create your key",
+      "explain": "On Nostr your account is a key: NostrPad creates it here, in your browser. Nobody else ever sees it, NostrPad included.",
+      "name": "Your name",
+      "nameHint": "Optional: it goes in your public profile, you can change it later.",
+      "namePlaceholder": "how others will see you",
+      "passwordInfo": "Encrypts the key in this browser and in the backup. It cannot be recovered.",
+      "create": "Create the key",
+      "safeTitle": "Put your key somewhere safe",
+      "onlyNow": "This is your private key, and you see it only now.",
+      "noRecovery": "Whoever has it is you, for ever: there is no recovery. Save it in a password manager, or download the encrypted backup.",
+      "hidden": "The private key is hidden.",
+      "copy": "Copy the nsec",
+      "copied": "Copied",
+      "backup": "Download the encrypted backup",
+      "hide": "Hide",
+      "publicKey": "Your public key, the one you can share:",
+      "saved": "I have put my key somewhere safe",
+      "haveAccount": "Already have a Nostr account? You do not need a new key:",
+      "signInWithIt": "sign in with it",
+      "signInWays": "(extension or your nsec)."
+    },
+    "backup": {
+      "heading": "Your NostrPad key",
+      "howTo": "The encrypted key (ncryptsec) opens only with the password you chose. Sign in to NostrPad with it, or import it into an extension that reads NIP-49."
+    },
+    "lists": {
+      "title": "Where your things are kept",
+      "newKey": "Your key is new, so it has no lists yet. These are suggested: NostrPad publishes them with your key, together with your profile.",
+      "reading": "Looking for the lists published with your key…",
+      "found": "We found the lists published with your key: {relays} relays (kind 10002) and {servers} Blossom servers (kind 10063).",
+      "none": "Your key has no published lists: these are the ones this browser uses. You can publish them from the settings.",
+      "relays": "Relays",
+      "blossom": "Blossom servers",
+      "changeLater": "You can change them any time in Settings → Relays and Blossom servers.",
+      "publishAndContinue": "Publish and continue",
+      "publishFailed": "Publishing did not go through: {reason}. You can try again."
+    },
+    "services": {
+      "title": "Optional: external services",
+      "explain": "A few features cannot run in the app alone: they ask an external service.",
+      "processing": "Media processing",
+      "processingText": "silence removal, loudness normalisation, audio format optimisation.",
+      "import": "Automatic import of content you already publish as a podcast",
+      "importText": "copying files from servers that do not let browsers read them.",
+      "soon": "The external service is not available yet. Everything else works without it; where it would help, NostrPad asks you to do the step by hand."
+    },
+    "ready": {
+      "title": "You are ready",
+      "where": "Where do you want to start?",
+      "write": "Write a post",
+      "podcast": "Set up a podcast",
+      "import": "Import your podcast from another host",
+      "posts": "See your posts",
+      "done": "Done"
+    }
   }
 }

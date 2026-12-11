@@ -48,5 +48,144 @@
     "pickHour": "Scegli l’ora",
     "pickMinutes": "Scegli i minuti",
     "cancel": "Annulla"
+  },
+  "signIn": {
+    "title": "Accedi",
+    "extension": "Estensione del browser (NIP-07)",
+    "extensionHint": "Consigliato. La chiave resta nell’estensione; NostrPad le chiede di firmare.",
+    "noExtension": "Nessuna estensione trovata. Installane una (Alby, nos2x) e ricarica la pagina.",
+    "connectExtension": "Collega l’estensione",
+    "remote": "Firmatario remoto (NIP-46)",
+    "remoteHint": "Un indirizzo bunker, o un codice nostrconnect per l’app che firma.",
+    "nsec": "La tua nsec, con una password",
+    "nsecHint": "Importa la tua chiave privata. Resta cifrata solo in questo browser.",
+    "privateKey": "Chiave privata",
+    "privateKeyHint": "nsec1… oppure 64 caratteri esadecimali.",
+    "password": "Password",
+    "passwordInfo": "Cifra la chiave in questo browser. Non si può recuperare.",
+    "repeat": "Ripeti la password",
+    "useKey": "Usa questa chiave",
+    "readOnly": "Sola lettura",
+    "readOnlyHint": "Solo la tua chiave pubblica: vedi tutto ma non pubblichi nulla.",
+    "publicKey": "Chiave pubblica",
+    "publicKeyHint": "npub1…, nprofile1… oppure esadecimale.",
+    "enterReadOnly": "Entra in sola lettura",
+    "passwordsDiffer": "Le due password non coincidono.",
+    "passwordTooShort": "La password deve avere almeno 8 caratteri.",
+    "noKey": "Non hai ancora una chiave?",
+    "createOne": "Creane una"
+  },
+  "gate": {
+    "title": "Accedi per continuare",
+    "text": "Questa sezione mostra {what} che hai pubblicato tu. Serve un’identità per sapere quali sono.",
+    "firstTime": "Prima volta? Inizia da qui"
+  },
+  "home": {
+    "tagline": "il tuo blocco per pubblicare su Nostr",
+    "title": "Tutto quello che pubblichi su Nostr, in un posto solo.",
+    "lead": "Note, articoli, eventi, media e il tuo podcast, firmati con la tua chiave e conservati sui relay e sui server che scegli tu.",
+    "start": "Inizia",
+    "haveKey": "Ho già una chiave",
+    "todayTitle": "Cosa puoi fare oggi",
+    "footer": "Open source · gira nel tuo browser",
+    "features": {
+      "writing": {
+        "title": "Post brevi e articoli lunghi",
+        "text": "Scrivi note e articoli lunghi; tieni le bozze nel browser o cifrate sui tuoi relay."
+      },
+      "events": {
+        "title": "Eventi in calendario",
+        "text": "Pubblica eventi con data o con orario e rispondi agli inviti degli altri."
+      },
+      "media": {
+        "title": "Media su Blossom",
+        "text": "Carica immagini, video e file, copiati su ogni server Blossom che indichi."
+      },
+      "podcast": {
+        "title": "Il tuo podcast, con il suo feed",
+        "text": "Scheda, episodi e un feed RSS pubblicato su nsite: le app di podcast lo leggono, senza un hosting."
+      },
+      "key": {
+        "title": "La tua chiave, a modo tuo",
+        "text": "Firma con un’estensione del browser o con la tua chiave protetta da una password."
+      },
+      "settings": {
+        "title": "Impostazioni che ti seguono",
+        "text": "Relay e server Blossom stanno con la tua chiave: ogni dispositivo li ritrova."
+      }
+    },
+    "soon": {
+      "delegated": "Firma delegata e firmatari remoti (NIP-46)",
+      "domains": "Domini gestiti per il feed",
+      "lightning": "Pagamenti Lightning, value for value",
+      "imageEditing": "Modifica delle immagini prima del caricamento"
+    }
+  },
+  "welcome": {
+    "title": "Benvenuto in NostrPad",
+    "lead": "Quattro passi brevi e sei pronto a pubblicare.",
+    "continue": "Continua",
+    "steps": {
+      "key": "La tua chiave",
+      "lists": "Relay e Blossom",
+      "services": "Servizi facoltativi",
+      "ready": "Pronto"
+    },
+    "key": {
+      "createTitle": "Crea la tua chiave",
+      "explain": "Su Nostr il tuo account è una chiave: NostrPad la crea qui, nel tuo browser. Nessun altro la vede mai, NostrPad compreso.",
+      "name": "Il tuo nome",
+      "nameHint": "Facoltativo: va nel tuo profilo pubblico, puoi cambiarlo in seguito.",
+      "namePlaceholder": "come ti vedranno gli altri",
+      "passwordInfo": "Cifra la chiave in questo browser e nel backup. Non si può recuperare.",
+      "create": "Crea la chiave",
+      "safeTitle": "Metti al sicuro la tua chiave",
+      "onlyNow": "Questa è la tua chiave privata, e la vedi solo adesso.",
+      "noRecovery": "Chi la possiede è te, per sempre: non esiste recupero. Salvala in un gestore di password, oppure scarica il backup cifrato.",
+      "hidden": "La chiave privata è nascosta.",
+      "copy": "Copia la nsec",
+      "copied": "Copiata",
+      "backup": "Scarica il backup cifrato",
+      "hide": "Nascondi",
+      "publicKey": "La tua chiave pubblica, quella che puoi condividere:",
+      "saved": "Ho messo al sicuro la mia chiave",
+      "haveAccount": "Hai già un account Nostr? Non ti serve una chiave nuova:",
+      "signInWithIt": "accedi con quello",
+      "signInWays": "(estensione o la tua nsec)."
+    },
+    "backup": {
+      "heading": "La tua chiave NostrPad",
+      "howTo": "La chiave cifrata (ncryptsec) si apre solo con la password che hai scelto. Accedi a NostrPad con quella, oppure importala in un’estensione che legge NIP-49."
+    },
+    "lists": {
+      "title": "Dove sta quello che pubblichi",
+      "newKey": "La tua chiave è nuova, quindi non ha ancora liste. Queste sono quelle suggerite: NostrPad le pubblica con la tua chiave, insieme al profilo.",
+      "reading": "Cerco le liste pubblicate con la tua chiave…",
+      "found": "Abbiamo trovato le liste pubblicate con la tua chiave: {relays} relay (kind 10002) e {servers} server Blossom (kind 10063).",
+      "none": "La tua chiave non ha liste pubblicate: queste sono quelle che usa questo browser. Puoi pubblicarle dalle impostazioni.",
+      "relays": "Relay",
+      "blossom": "Server Blossom",
+      "changeLater": "Puoi cambiarli quando vuoi in Impostazioni → Relay e server Blossom.",
+      "publishAndContinue": "Pubblica e continua",
+      "publishFailed": "La pubblicazione non è andata a buon fine: {reason}. Puoi riprovare."
+    },
+    "services": {
+      "title": "Facoltativo: servizi esterni",
+      "explain": "Alcune funzioni l’app non può offrirle in autonomia: deve interrogare servizi esterni.",
+      "processing": "Elaborazione media",
+      "processingText": "rimozione silenzi, normalizzazione volumi, ottimizzazione formato audio.",
+      "import": "Import automatico dei tuoi contenuti già pubblicati come podcast",
+      "importText": "copia dei file da server che non li lasciano leggere ai browser.",
+      "soon": "Il servizio esterno non è ancora disponibile. Tutto il resto funziona senza; dove servirebbe, NostrPad ti chiede di fare il passaggio a mano."
+    },
+    "ready": {
+      "title": "Sei pronto",
+      "where": "Da dove vuoi partire?",
+      "write": "Scrivi un post",
+      "podcast": "Crea un podcast",
+      "import": "Importa il tuo podcast da un altro host",
+      "posts": "Guarda le tue pubblicazioni",
+      "done": "Fine"
+    }
   }
 }

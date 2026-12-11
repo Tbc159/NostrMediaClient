@@ -2,7 +2,6 @@
 import { toNpub } from '@nmc/nostr-core'
 
 import type { IconName } from '~/utils/icons'
-import { LOCALES } from '~/utils/i18n'
 import { useProfiloProprio } from '~/stores/profiloProprio'
 import { useSincronizzazione } from '~/stores/sincronizzazione'
 
@@ -15,8 +14,8 @@ useSincronizzazione()
 // The identity's state lives in localStorage: it must be read in the browser alone.
 onMounted(() => identita.ripristina())
 
-const { t, locale, setLocale } = useI18n()
-const { setTheme, effective } = useTheme()
+const { t } = useI18n()
+const signIn = useSignIn()
 const mode = useNavMode()
 
 interface Item {
@@ -139,29 +138,7 @@ async function cambia(ev: Event): Promise<void> {
       </div>
 
       <div class="row">
-        <div class="seg" role="group" :aria-label="t('header.language')">
-          <button
-            v-for="l in LOCALES"
-            :key="l"
-            type="button"
-            :class="{ on: locale === l }"
-            :aria-pressed="locale === l"
-            @click="setLocale(l)"
-          >
-            {{ l.toUpperCase() }}
-          </button>
-        </div>
-        <ClientOnly>
-          <button
-            type="button"
-            class="iconbtn"
-            :aria-label="t('header.switchTheme')"
-            :title="t('header.switchTheme')"
-            @click="setTheme(effective() === 'dark' ? 'light' : 'dark')"
-          >
-            <AppIcon :name="effective() === 'dark' ? 'sun' : 'moon'" :size="18" />
-          </button>
-        </ClientOnly>
+        <HeaderPrefs />
         <ClientOnly>
           <template v-if="identita.autenticato">
             <BaseBadge :tono="identita.puoFirmare ? 'successo' : 'avviso'">
@@ -203,7 +180,7 @@ async function cambia(ev: Event): Promise<void> {
               {{ erroreCambio }}
             </span>
           </template>
-          <BaseButton v-else to="/settings" size="sm" variant="primario">
+          <BaseButton v-else size="sm" variant="primario" @click="signIn.show()">
             {{ t('common.signIn') }}
           </BaseButton>
         </ClientOnly>
@@ -249,6 +226,7 @@ async function cambia(ev: Event): Promise<void> {
         <slot />
       </main>
     </div>
+    <AuthSignInDialog />
   </div>
 </template>
 
@@ -304,27 +282,6 @@ async function cambia(ev: Event): Promise<void> {
   background: var(--superficie);
   color: var(--testo-tenue);
   cursor: pointer;
-}
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  border: 1px solid var(--bordo);
-  background: var(--superficie);
-}
-.seg button {
-  min-height: 36px;
-  min-width: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--testo-tenue);
-  font: 600 13px var(--font-sans);
-  cursor: pointer;
-}
-.seg button.on {
-  background: var(--accento);
-  color: var(--accento-testo);
 }
 .who {
   max-width: 10rem;
