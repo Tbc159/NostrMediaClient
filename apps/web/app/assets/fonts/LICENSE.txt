@@ -1,0 +1,8 @@
+Inter (https://rsms.me/inter/) and Space Grotesk (https://github.com/floriankarsten/space-grotesk),
+Latin subset, variable weight, as served by Google Fonts.
+
+Both are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org
+
+Self-hosted on purpose: loading them from a font CDN would send every visit's
+address to a third party.

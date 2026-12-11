@@ -1,8 +1,29 @@
 @import 'tailwindcss';
 
+/*
+ * NostrPad's type: Inter for text, Space Grotesk for headings and the brand.
+ * The files live in the project (assets/fonts): a font CDN would learn the
+ * address of every visit. Latin subset, variable weight.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('../fonts/space-grotesk-latin-var.woff2') format('woff2');
+}
+
 /* Tailwind 4: the theme is configured here, not in tailwind.config.js. */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;
 }
 
@@ -10,44 +31,105 @@
  * Semantic colours as CSS variables, not as fixed Tailwind classes.
  * The dark theme redefines these alone, so the components stay identical and
  * do not fill up with `bg-white dark:bg-neutral-900` pairs.
+ *
+ * The palette is NostrPad's «C+» direction: warm paper background, sage for
+ * buttons and selection (with dark text on it), teal for icons and links,
+ * peach for warnings. The theme follows the system unless the settings pin
+ * it: `data-theme` on <html> wins over the media query.
  */
 @layer base {
   :root {
-    --sfondo: oklch(99% 0 0);
-    --sfondo-alt: oklch(97% 0.002 250);
-    --superficie: oklch(100% 0 0);
-    --bordo: oklch(90% 0.004 250);
-    --bordo-forte: oklch(80% 0.006 250);
-    --testo: oklch(25% 0.01 250);
-    --testo-tenue: oklch(52% 0.012 250);
-    --accento: oklch(55% 0.19 265);
-    --accento-testo: oklch(99% 0 0);
-    --pericolo: oklch(55% 0.21 25);
-    --successo: oklch(52% 0.15 150);
-    --avviso: oklch(62% 0.16 75);
+    color-scheme: light;
+    --sfondo: #f4f3ee;
+    --sfondo-punti: #d6d2c5;
+    --sfondo-alt: #eeece5;
+    --superficie: #ffffff;
+    --bordo: #dad7cc;
+    --bordo-forte: #c4c0b2;
+    --testo: #1d2321;
+    --testo-tenue: #4f5753;
+    /* Buttons and selection: sage, with dark text on top. */
+    --accento: #9db894;
+    --accento-tenue: #e3ecdf;
+    --accento-forte: #557352;
+    --accento-testo: #1a231b;
+    /* Links and icons. */
+    --link: #0f766e;
+    --link-tenue: #d7efea;
+    --pericolo: #8c1d18;
+    --pericolo-tenue: #f9dedc;
+    --successo: #1e5e3a;
+    --successo-tenue: #ddefe4;
+    --avviso: #8a2e07;
+    --avviso-tenue: #fce9dd;
+    --ombra: 0 1px 0 #dad7cc, 0 8px 24px rgb(29 35 33 / 6%);
+    --raggio: 20px;
+    /* The logo's three colours. */
+    --marchio-pesca: #e8a27a;
+    --marchio-teal: #4e9e96;
+    --marchio-salvia: #9db894;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --sfondo: #151917;
+    --sfondo-punti: #262c29;
+    --sfondo-alt: #252c28;
+    --superficie: #1e2421;
+    --bordo: #333b37;
+    --bordo-forte: #46504b;
+    --testo: #ecede8;
+    --testo-tenue: #a9b0ab;
+    --accento: #9db894;
+    --accento-tenue: #22301f;
+    --accento-forte: #b7d2ae;
+    --accento-testo: #1a231b;
+    --link: #5cc8bc;
+    --link-tenue: #16302c;
+    --pericolo: #f2b8b5;
+    --pericolo-tenue: #3a1a18;
+    --successo: #9fd9b0;
+    --successo-tenue: #17301f;
+    --avviso: #f6b08f;
+    --avviso-tenue: #3b2016;
+    --ombra: none;
   }
 
   @media (prefers-color-scheme: dark) {
-    :root {
-      --sfondo: oklch(18% 0.008 250);
-      --sfondo-alt: oklch(21% 0.008 250);
-      --superficie: oklch(23% 0.009 250);
-      --bordo: oklch(31% 0.01 250);
-      --bordo-forte: oklch(42% 0.012 250);
-      --testo: oklch(95% 0.005 250);
-      --testo-tenue: oklch(70% 0.012 250);
-      --accento: oklch(68% 0.16 265);
-      --accento-testo: oklch(18% 0.008 250);
-      --pericolo: oklch(68% 0.18 25);
-      --successo: oklch(70% 0.14 150);
-      --avviso: oklch(76% 0.14 75);
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+      --sfondo: #151917;
+      --sfondo-punti: #262c29;
+      --sfondo-alt: #252c28;
+      --superficie: #1e2421;
+      --bordo: #333b37;
+      --bordo-forte: #46504b;
+      --testo: #ecede8;
+      --testo-tenue: #a9b0ab;
+      --accento: #9db894;
+      --accento-tenue: #22301f;
+      --accento-forte: #b7d2ae;
+      --accento-testo: #1a231b;
+      --link: #5cc8bc;
+      --link-tenue: #16302c;
+      --pericolo: #f2b8b5;
+      --pericolo-tenue: #3a1a18;
+      --successo: #9fd9b0;
+      --successo-tenue: #17301f;
+      --avviso: #f6b08f;
+      --avviso-tenue: #3b2016;
+      --ombra: none;
     }
   }
 
   body {
     background-color: var(--sfondo);
+    /* The dotted paper of the C+ direction. */
+    background-image: radial-gradient(var(--sfondo-punti) 1px, transparent 1px);
+    background-size: 22px 22px;
     color: var(--testo);
     font-family: var(--font-sans);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -57,9 +139,15 @@
    * by keyboard does not know where they are.
    */
   :focus-visible {
-    outline: 2px solid var(--accento);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 
@@ -166,7 +254,7 @@
   }
 
   & a {
-    color: var(--accento);
+    color: var(--link);
     text-decoration: underline;
   }
 

@@ -20,10 +20,11 @@ const varianti = {
   primario: 'text-[var(--accento-testo)] bg-[var(--accento)] hover:opacity-90 border-transparent',
   secondario: 'superficie border hover:bg-[var(--sfondo-alt)]',
   fantasma: 'border-transparent hover:bg-[var(--sfondo-alt)]',
-  pericolo: 'text-white bg-[var(--pericolo)] hover:opacity-90 border-transparent',
+  pericolo: 'text-[var(--pericolo)] bg-[var(--pericolo-tenue)] hover:opacity-90 border-transparent',
 }
 
-const misure = { sm: 'px-2.5 py-1 text-xs gap-1.5', md: 'px-3.5 py-2 text-sm gap-2' }
+// Pills, like the mockups; at least 36 and 44 px tall, comfortable to touch.
+const misure = { sm: 'min-h-9 px-3.5 text-sm gap-1.5', md: 'min-h-11 px-5 text-[15px] gap-2' }
 
 /*
  * The component has to be resolved here, not passed to `:is` as a string.
@@ -41,7 +42,7 @@ const NuxtLinkComponent = resolveComponent('NuxtLink')
     :type="to ? undefined : type"
     :disabled="to ? undefined : disabled || loading"
     :aria-busy="loading || undefined"
-    class="inline-flex items-center justify-center rounded-md border font-medium transition-opacity disabled:pointer-events-none disabled:opacity-50"
+    class="inline-flex items-center justify-center rounded-full border font-semibold transition-opacity disabled:pointer-events-none disabled:opacity-50"
     :class="[varianti[variant], misure[size]]"
   >
     <svg

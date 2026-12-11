@@ -133,7 +133,7 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
         <NuxtLink
           v-if="mostraAzione && azione.tipo === 'modifica'"
           :to="azione.rotta"
-          class="font-medium text-[var(--accento)] underline"
+          class="font-medium text-[var(--link)] underline"
         >
           {{ azione.etichetta }} →
         </NuxtLink>

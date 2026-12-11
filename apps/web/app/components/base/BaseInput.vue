@@ -22,7 +22,7 @@ const modello = defineModel<string>({ default: '' })
     :aria-invalid="invalid || undefined"
     :disabled="disabled"
     :autocomplete="autocomplete"
-    class="superficie w-full rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+    class="superficie min-h-11 w-full rounded-xl border px-3 py-2 text-base disabled:opacity-50"
     :class="invalid && 'border-[var(--pericolo)]'"
   />
 </template>

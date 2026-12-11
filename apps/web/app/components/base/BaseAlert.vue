@@ -4,10 +4,10 @@ withDefaults(defineProps<{ tono?: 'info' | 'successo' | 'avviso' | 'pericolo' }>
 })
 
 const toni = {
-  info: 'border-[var(--bordo-forte)] text-[var(--testo-tenue)]',
-  successo: 'border-[var(--successo)] text-[var(--successo)]',
-  avviso: 'border-[var(--avviso)] text-[var(--avviso)]',
-  pericolo: 'border-[var(--pericolo)] text-[var(--pericolo)]',
+  info: 'border-[var(--bordo)] bg-[var(--sfondo-alt)] text-[var(--testo)]',
+  successo: 'border-transparent bg-[var(--successo-tenue)] text-[var(--successo)]',
+  avviso: 'border-transparent bg-[var(--avviso-tenue)] text-[var(--avviso)]',
+  pericolo: 'border-transparent bg-[var(--pericolo-tenue)] text-[var(--pericolo)]',
 }
 </script>
 
@@ -18,7 +18,7 @@ const toni = {
   -->
   <div
     :role="tono === 'pericolo' || tono === 'avviso' ? 'alert' : undefined"
-    class="rounded-lg border px-3.5 py-2.5 text-sm"
+    class="rounded-2xl border px-4 py-3 text-sm"
     :class="toni[tono]"
   >
     <slot />
