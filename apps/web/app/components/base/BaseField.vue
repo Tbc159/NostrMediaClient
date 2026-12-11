@@ -9,6 +9,8 @@
 const props = defineProps<{
   label: string
   hint?: string
+  /** A longer explanation behind an «i» next to the label, instead of under the field. */
+  info?: string
   error?: string
   required?: boolean
 }>()
@@ -23,10 +25,13 @@ const describedBy = computed(
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <label :for="id" class="text-sm font-medium">
-      {{ label }}
-      <span v-if="required" class="text-[var(--pericolo)]" aria-hidden="true">*</span>
-    </label>
+    <div class="flex items-center gap-1.5">
+      <label :for="id" class="text-sm font-semibold">
+        {{ label }}
+        <span v-if="required" class="text-[var(--pericolo)]" aria-hidden="true">*</span>
+      </label>
+      <BaseInfoTip v-if="info" :text="info" />
+    </div>
 
     <slot :id="id" :described-by="describedBy" :invalid="Boolean(error)" />
 

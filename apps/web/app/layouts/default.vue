@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { toNpub } from '@nmc/nostr-core'
 
+import type { IconName } from '~/utils/icons'
+import { LOCALES } from '~/utils/i18n'
 import { useProfiloProprio } from '~/stores/profiloProprio'
 import { useSincronizzazione } from '~/stores/sincronizzazione'
 
@@ -13,20 +15,78 @@ useSincronizzazione()
 // The identity's state lives in localStorage: it must be read in the browser alone.
 onMounted(() => identita.ripristina())
 
-const voci = [
-  { to: '/all-posts', label: 'Eventi' },
-  { to: '/short-posts', label: 'Scrivi' },
-  { to: '/media', label: 'Media' },
-  { to: '/long-articles', label: 'Articoli' },
-  { to: '/calendar-events', label: 'Calendario' },
-  { to: '/profile', label: 'Profilo' },
-  { to: '/tools/signatures', label: 'Firme' },
-  { to: '/tools/diagnostics', label: 'Diagnostica' },
-  { to: '/settings', label: 'Impostazioni' },
-]
+const { t, locale, setLocale } = useI18n()
+const { setTheme, effective } = useTheme()
+const mode = useNavMode()
 
-const rotta = useRoute()
-const attiva = (to: string) => (to === '/' ? rotta.path === '/' : rotta.path.startsWith(to))
+interface Item {
+  to: string
+  icon: IconName
+  label: string
+  soon?: boolean
+}
+const groups = computed<{ title?: string; items: Item[] }[]>(() => [
+  {
+    title: t('nav.content'),
+    items: [
+      { to: '/all-posts', icon: 'grid', label: t('nav.allPosts') },
+      { to: '/short-posts', icon: 'note', label: t('nav.shortPosts') },
+      { to: '/long-articles', icon: 'article', label: t('nav.longArticles') },
+      { to: '/calendar-events', icon: 'cal', label: t('nav.calendarEvents') },
+      { to: '/media', icon: 'media', label: t('nav.media') },
+    ],
+  },
+  {
+    items: [
+      { to: '/podcast', icon: 'mic', label: t('nav.podcast') },
+      { to: '/profile', icon: 'user', label: t('nav.profile') },
+    ],
+  },
+  {
+    title: t('nav.tools'),
+    items: [
+      { to: '/tools/signatures', icon: 'key', label: t('nav.signatures'), soon: true },
+      { to: '/tools/diagnostics', icon: 'tool', label: t('nav.diagnostics') },
+    ],
+  },
+  { items: [{ to: '/settings', icon: 'gear', label: t('nav.settings') }] },
+])
+
+const route = useRoute()
+const active = (to: string): boolean => route.path === to || route.path.startsWith(`${to}/`)
+
+/*
+ * Open or compact. Tablet and desktop remember their own choice, and it
+ * survives navigation and reloads; the phone's dropdown closes on every page.
+ */
+const tabletOpen = useState('nav-tablet-open', () => false)
+const desktopOpen = useState('nav-desktop-open', () => true)
+const phoneOpen = ref(false)
+onMounted(() => {
+  tabletOpen.value = localStorage.getItem('nostrpad:nav-tablet') === 'open'
+  desktopOpen.value = localStorage.getItem('nostrpad:nav-desktop') !== 'compact'
+})
+const open = computed(() =>
+  mode.value === 'phone'
+    ? phoneOpen.value
+    : mode.value === 'tablet'
+      ? tabletOpen.value
+      : desktopOpen.value,
+)
+function toggle(): void {
+  if (mode.value === 'phone') phoneOpen.value = !phoneOpen.value
+  else if (mode.value === 'tablet') {
+    tabletOpen.value = !tabletOpen.value
+    localStorage.setItem('nostrpad:nav-tablet', tabletOpen.value ? 'open' : 'compact')
+  } else {
+    desktopOpen.value = !desktopOpen.value
+    localStorage.setItem('nostrpad:nav-desktop', desktopOpen.value ? 'open' : 'compact')
+  }
+}
+watch(
+  () => route.path,
+  () => (phoneOpen.value = false),
+)
 
 /**
  * Switching between the identities saved in this browser.
@@ -55,84 +115,388 @@ async function cambia(ev: Event): Promise<void> {
 </script>
 
 <template>
-  <div class="min-h-dvh">
+  <div class="app">
     <!-- A direct skip to the content: the first thing whoever navigates by keyboard meets -->
-    <a
-      href="#contenuto"
-      class="superficie sr-only rounded-md border px-3 py-2 text-sm focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50"
-    >
-      Vai al contenuto
-    </a>
+    <a href="#contenuto" class="skip superficie">{{ t('common.skipToContent') }}</a>
 
-    <header class="superficie sticky top-0 z-40 border-b">
-      <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <NuxtLink to="/" class="font-semibold tracking-tight">NostrMediaClient</NuxtLink>
+    <header class="top">
+      <div class="row">
+        <button
+          v-if="mode === 'phone'"
+          type="button"
+          class="iconbtn"
+          :aria-expanded="phoneOpen"
+          aria-controls="menu-principale"
+          :aria-label="phoneOpen ? t('nav.close') : t('nav.open')"
+          @click="toggle"
+        >
+          <MenuBurger :open="phoneOpen" />
+        </button>
+        <NuxtLink to="/all-posts" class="brand">
+          <BrandLogo :size="30" />
+          {{ t('brand') }}
+        </NuxtLink>
+      </div>
 
-        <nav aria-label="Navigazione principale" class="flex flex-wrap items-center gap-1">
-          <NuxtLink
-            v-for="v in voci"
-            :key="v.to"
-            :to="v.to"
-            class="rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-[var(--sfondo-alt)]"
-            :class="
-              attiva(v.to) ? 'font-medium text-[var(--accento)]' : 'text-[var(--testo-tenue)]'
-            "
-            :aria-current="attiva(v.to) ? 'page' : undefined"
+      <div class="row">
+        <div class="seg" role="group" :aria-label="t('header.language')">
+          <button
+            v-for="l in LOCALES"
+            :key="l"
+            type="button"
+            :class="{ on: locale === l }"
+            :aria-pressed="locale === l"
+            @click="setLocale(l)"
           >
-            {{ v.label }}
-          </NuxtLink>
-        </nav>
-
-        <div class="ml-auto flex items-center gap-2 text-xs">
-          <ClientOnly>
-            <template v-if="identita.autenticato">
-              <BaseBadge :tono="identita.puoFirmare ? 'successo' : 'avviso'">
-                {{
-                  identita.puoFirmare
-                    ? 'può pubblicare'
-                    : identita.modo === 'locale'
-                      ? 'bloccata'
-                      : 'sola lettura'
-                }}
-              </BaseBadge>
-              <!--
-                The profile's name, when there is one; the npub stays in the
-                title, and as the text when the profile has no name — an
-                identity without a kind 0 is an identity all the same.
-              -->
-              <NuxtLink
-                v-if="identita.salvate.length <= 1"
-                to="/profile"
-                class="max-w-40 truncate text-[var(--testo-tenue)] hover:underline"
-                :title="identita.npub ?? undefined"
-              >
-                <template v-if="profilo.daProfilo">{{ profilo.nome }}</template>
-                <code v-else>{{ identita.npub?.slice(0, 12) }}…</code>
-              </NuxtLink>
-              <select
-                v-if="identita.salvate.length > 1"
-                aria-label="Cambia identità"
-                title="Cambia identità"
-                class="superficie max-w-32 rounded-md border px-1.5 py-1 text-xs"
-                :value="identita.pubkey ?? ''"
-                @change="cambia"
-              >
-                <option v-for="s in identita.salvate" :key="s.pubkey" :value="s.pubkey">
-                  {{ nomeIdentita(s) }}
-                </option>
-              </select>
-              <span v-if="erroreCambio" role="alert" class="text-[var(--pericolo)]">
-                {{ erroreCambio }}
-              </span>
-            </template>
-            <BaseButton v-else to="/settings" size="sm" variant="primario">Accedi</BaseButton>
-          </ClientOnly>
+            {{ l.toUpperCase() }}
+          </button>
         </div>
+        <ClientOnly>
+          <button
+            type="button"
+            class="iconbtn"
+            :aria-label="t('header.switchTheme')"
+            :title="t('header.switchTheme')"
+            @click="setTheme(effective() === 'dark' ? 'light' : 'dark')"
+          >
+            <AppIcon :name="effective() === 'dark' ? 'sun' : 'moon'" :size="18" />
+          </button>
+        </ClientOnly>
+        <ClientOnly>
+          <template v-if="identita.autenticato">
+            <BaseBadge :tono="identita.puoFirmare ? 'successo' : 'avviso'">
+              {{
+                identita.puoFirmare
+                  ? t('header.canPublish')
+                  : identita.modo === 'locale'
+                    ? t('header.locked')
+                    : t('header.readOnly')
+              }}
+            </BaseBadge>
+            <!--
+              The profile's name, when there is one; the npub stays in the
+              title, and as the text when the profile has no name — an
+              identity without a kind 0 is an identity all the same.
+            -->
+            <NuxtLink
+              v-if="identita.salvate.length <= 1"
+              to="/profile"
+              class="who"
+              :title="identita.npub ?? undefined"
+            >
+              <template v-if="profilo.daProfilo">{{ profilo.nome }}</template>
+              <code v-else>{{ identita.npub?.slice(0, 12) }}…</code>
+            </NuxtLink>
+            <select
+              v-if="identita.salvate.length > 1"
+              :aria-label="t('header.switchIdentity')"
+              :title="t('header.switchIdentity')"
+              class="who superficie"
+              :value="identita.pubkey ?? ''"
+              @change="cambia"
+            >
+              <option v-for="s in identita.salvate" :key="s.pubkey" :value="s.pubkey">
+                {{ nomeIdentita(s) }}
+              </option>
+            </select>
+            <span v-if="erroreCambio" role="alert" class="text-[var(--pericolo)]">
+              {{ erroreCambio }}
+            </span>
+          </template>
+          <BaseButton v-else to="/settings" size="sm" variant="primario">
+            {{ t('common.signIn') }}
+          </BaseButton>
+        </ClientOnly>
       </div>
     </header>
 
-    <main id="contenuto" class="mx-auto max-w-4xl px-4 py-6">
-      <slot />
-    </main>
+    <div class="shell" :class="[`nav-${mode}`, { 'nav-side': mode !== 'phone', 'is-open': open }]">
+      <div v-if="mode !== 'phone' || phoneOpen" class="navwrap">
+        <nav id="menu-principale" class="nav" :aria-label="t('nav.main')">
+          <button
+            v-if="mode !== 'phone'"
+            type="button"
+            class="navtog"
+            :aria-expanded="open"
+            :aria-label="open ? t('nav.collapse') : t('nav.expand')"
+            :title="open ? t('nav.collapse') : t('nav.expand')"
+            @click="toggle"
+          >
+            <MenuBurger :open="open" :locked="mode === 'tablet'" />
+          </button>
+          <template v-for="(g, gi) in groups" :key="gi">
+            <p v-if="g.title" class="group">{{ g.title }}</p>
+            <hr v-else />
+            <NuxtLink
+              v-for="it in g.items"
+              :key="it.to"
+              :to="it.to"
+              :class="{ on: active(it.to) }"
+              :aria-current="active(it.to) ? 'page' : undefined"
+              :title="it.label"
+            >
+              <AppIcon :name="it.icon" />
+              <span class="lbl">
+                {{ it.label }}
+                <span v-if="it.soon" class="soon">{{ t('common.soon') }}</span>
+              </span>
+            </NuxtLink>
+          </template>
+        </nav>
+      </div>
+
+      <main id="contenuto" class="main">
+        <slot />
+      </main>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.app {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 max(2vw, 12px) 64px;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  border-radius: 8px;
+  border-width: 1px;
+  padding: 8px 12px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 50;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 21px var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--testo);
+  text-decoration: none;
+}
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  background: var(--superficie);
+  color: var(--testo-tenue);
+  cursor: pointer;
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  background: var(--superficie);
+}
+.seg button {
+  min-height: 36px;
+  min-width: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--testo-tenue);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+.seg button.on {
+  background: var(--accento);
+  color: var(--accento-testo);
+}
+.who {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--testo-tenue);
+  border-radius: 8px;
+}
+
+.shell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.navwrap {
+  flex: none;
+  width: 250px;
+  position: sticky;
+  top: 12px;
+  z-index: 15;
+}
+.nav {
+  position: relative;
+  width: 250px;
+  background: var(--superficie);
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  box-shadow: var(--ombra);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav .group {
+  margin: 12px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--testo-tenue);
+  white-space: nowrap;
+}
+.nav hr {
+  border: 0;
+  border-top: 1px solid var(--bordo);
+  margin: 8px 4px;
+}
+.nav a,
+.navtog {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--testo-tenue);
+  font: 500 15px var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.nav a:hover {
+  background: var(--sfondo-alt);
+}
+.nav a.on {
+  background: var(--accento-tenue);
+  color: var(--testo);
+  font-weight: 600;
+}
+.nav a.on :deep(svg) {
+  color: var(--link);
+}
+.soon {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--avviso-tenue);
+  color: var(--avviso);
+  margin-left: 4px;
+}
+.main {
+  flex: 999 1 600px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+/* Tablet and desktop: always visible, inside the layout; the burger widens it and the page shrinks. */
+.nav-side {
+  flex-wrap: nowrap;
+}
+.nav-side .main {
+  flex: 1 1 0;
+}
+.nav-side .navwrap,
+.nav-side .nav {
+  width: 70px;
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nav-side.is-open .navwrap,
+.nav-side.is-open .nav {
+  width: 250px;
+}
+.nav-side .nav .lbl,
+.nav-side .nav .group {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.nav-side.is-open .nav .lbl,
+.nav-side.is-open .nav .group {
+  opacity: 1;
+  transition: opacity 0.2s 0.1s;
+}
+
+/* Desktop, compact: hovering an item shows that item whole, without widening the menu. */
+.nav-desktop:not(.is-open) .nav a {
+  overflow: visible;
+  position: relative;
+}
+.nav-desktop:not(.is-open) .nav a .lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px 0 44px;
+  border-radius: 999px;
+  background: var(--superficie);
+  box-shadow: var(--ombra);
+  border: 1px solid var(--bordo);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: -1;
+  visibility: hidden;
+  color: var(--testo);
+}
+.nav-desktop:not(.is-open) .nav a:hover,
+.nav-desktop:not(.is-open) .nav a:focus-visible {
+  z-index: 5;
+}
+.nav-desktop:not(.is-open) .nav a:hover .lbl,
+.nav-desktop:not(.is-open) .nav a:focus-visible .lbl {
+  visibility: visible;
+  opacity: 1;
+}
+.nav-desktop:not(.is-open) .nav a.on .lbl {
+  background: var(--accento-tenue);
+}
+.nav-desktop:not(.is-open) .nav a :deep(svg) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Phone: a dropdown under the header that pushes the page down. */
+.nav-phone .navwrap,
+.nav-phone .nav {
+  width: 100%;
+  position: static;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-side .navwrap,
+  .nav-side .nav,
+  .nav-side .nav .lbl {
+    transition: none;
+  }
+}
+</style>
