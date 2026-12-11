@@ -151,6 +151,41 @@
   }
 }
 
+/* A filter chip, as in All posts and Media. */
+@utility chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  background: var(--superficie);
+  color: var(--testo);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  &.on {
+    background: var(--accento);
+    border-color: var(--accento);
+    color: var(--accento-testo);
+    font-weight: 600;
+  }
+  &:hover:not(.on) {
+    background: var(--sfondo-alt);
+  }
+}
+
+/*
+ * A row whose action button shrinks to its icon when the row is narrow, so it
+ * never covers the text: put `adapt` on the row and `adapt-label` on the label.
+ */
+@utility adapt {
+  container-type: inline-size;
+}
+@utility adapt-label {
+  @container (max-width: 420px) {
+    display: none;
+  }
+}
+
 @utility superficie {
   background-color: var(--superficie);
   border-color: var(--bordo);

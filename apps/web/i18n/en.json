@@ -6,7 +6,9 @@
     "comingSoon": "Coming soon",
     "moreInfo": "More information",
     "back": "Back",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "refresh": "Refresh",
+    "goToSettings": "Go to the settings"
   },
   "nav": {
     "main": "Main",
@@ -187,5 +189,85 @@
       "posts": "See your posts",
       "done": "Done"
     }
+  },
+  "kinds": {
+    "0": "profile",
+    "1": "notes",
+    "54": "podcast episodes",
+    "20": "pictures",
+    "21": "videos",
+    "22": "short videos",
+    "1063": "file cards",
+    "10002": "relay lists",
+    "10154": "podcast card",
+    "30023": "articles",
+    "30024": "legacy drafts",
+    "31922": "date events",
+    "31923": "timed events",
+    "31925": "invitation replies"
+  },
+  "allPosts": {
+    "lead": "Everything you published that NostrPad can read.",
+    "what": "the posts",
+    "write": "Write",
+    "empty": "No posts on your read relays. If you published something, check that the relays you read from include the ones you write to: they are two separate lists.",
+    "reading": "Reading from the relays…",
+    "writeNote": "Write a note",
+    "uploadMedia": "Upload media",
+    "reviewRelays": "Review the relays",
+    "filter": "Filter by type",
+    "all": "all",
+    "count": "{events} posts from {relays} relays, of {kinds} known types",
+    "capped": "— that is the cap asked of the relays, not everything there is."
+  },
+  "compose": {
+    "compose": "Compose the event",
+    "publish": "Publish",
+    "signAndPublish": "Sign and publish",
+    "signOnly": "Sign only",
+    "startOver": "Start over",
+    "destination": "Goes to:",
+    "result": "Publishing result",
+    "event": "Event"
+  },
+  "shortPosts": {
+    "lead": "Notes (kind 1): short, public, threaded.",
+    "noKind": "Kind 1 is not registered: the app did not start properly.",
+    "canStillCompose": "You can still compose the event and see the result.",
+    "content": "What’s on your mind?",
+    "placeholder": "Write something…",
+    "chars": "{n} characters",
+    "tooLong": "— over {n}: some relays may refuse it",
+    "moreOptions": "more options",
+    "hideOptions": "hide options",
+    "hashtagHint": "Separated by spaces or commas; the # is optional.",
+    "replyTo": "Reply to",
+    "replyToInfo": "The hexadecimal id of the note you are answering. The thread is marked as NIP-10 says.",
+    "quote": "Quote",
+    "quoteInfo": "The hexadecimal id of the event to quote (q tag).",
+    "eventId": "event id (optional)",
+    "saveDraft": "Save draft",
+    "notEditable": "A published note cannot be edited: kind 1 is a regular event. Correcting it means asking for its deletion (kind 5) and publishing it again, with a new id and without its replies and reactions.",
+    "drafts": "Drafts",
+    "noDrafts": "No saved drafts",
+    "draftKind": "draft · kind 1",
+    "edit": "Edit",
+    "latest": "Your latest short posts",
+    "noLatest": "No short posts yet."
+  },
+  "signatures": {
+    "lead": "Sign for others with NIP-46: your key never leaves this device.",
+    "soon": "This is how the signing desk will look; some details are still being defined, so it cannot be used yet.",
+    "desk": "Sign for others",
+    "deskHint": "Keep this page open: others ask, you approve.",
+    "relay": "Meeting relay",
+    "relayHint": "The desk listens here and whoever asks writes here.",
+    "accept": "What you accept to sign",
+    "open": "Open the desk",
+    "requests": "Requests",
+    "address": "Address to hand over",
+    "addressHint": "Contains a secret: send it privately.",
+    "none": "No requests.",
+    "askOthers": "Want someone else to sign for you? That is in"
   }
 }

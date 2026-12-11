@@ -6,7 +6,9 @@
     "comingSoon": "In arrivo",
     "moreInfo": "Maggiori informazioni",
     "back": "Indietro",
-    "signIn": "Accedi"
+    "signIn": "Accedi",
+    "refresh": "Aggiorna",
+    "goToSettings": "Vai alle impostazioni"
   },
   "nav": {
     "main": "Principale",
@@ -187,5 +189,85 @@
       "posts": "Guarda le tue pubblicazioni",
       "done": "Fine"
     }
+  },
+  "kinds": {
+    "0": "profilo",
+    "1": "note",
+    "54": "episodi podcast",
+    "20": "gallerie",
+    "21": "video",
+    "22": "video corti",
+    "1063": "schede file",
+    "10002": "liste di relay",
+    "10154": "scheda podcast",
+    "30023": "articoli",
+    "30024": "bozze legacy",
+    "31922": "eventi su data",
+    "31923": "eventi con orario",
+    "31925": "risposte a inviti"
+  },
+  "allPosts": {
+    "lead": "Tutto quello che hai pubblicato e che NostrPad sa leggere.",
+    "what": "i post",
+    "write": "Scrivi",
+    "empty": "Non hai post sui relay di lettura. Se hai pubblicato qualcosa, controlla che i relay da cui leggi comprendano quelli su cui scrivi: sono due elenchi distinti.",
+    "reading": "Lettura dai relay in corso…",
+    "writeNote": "Scrivi una nota",
+    "uploadMedia": "Carica un media",
+    "reviewRelays": "Rivedi i relay",
+    "filter": "Filtra per tipo",
+    "all": "tutti",
+    "count": "{events} post da {relays} relay, su {kinds} tipi conosciuti",
+    "capped": "— è il tetto chiesto ai relay, non tutto quello che esiste."
+  },
+  "compose": {
+    "compose": "Componi l’evento",
+    "publish": "Pubblica",
+    "signAndPublish": "Firma e pubblica",
+    "signOnly": "Solo firma",
+    "startOver": "Ricomincia",
+    "destination": "Destinazione:",
+    "result": "Esito della pubblicazione",
+    "event": "Evento"
+  },
+  "shortPosts": {
+    "lead": "Note (kind 1): brevi, pubbliche, in conversazione.",
+    "noKind": "Il kind 1 non è registrato: l’app non si è avviata bene.",
+    "canStillCompose": "Puoi comunque comporre l’evento e vederne il risultato.",
+    "content": "Cosa vuoi dire?",
+    "placeholder": "Scrivi qualcosa…",
+    "chars": "{n} caratteri",
+    "tooLong": "— oltre {n}: alcuni relay potrebbero rifiutarla",
+    "moreOptions": "altre opzioni",
+    "hideOptions": "nascondi opzioni",
+    "hashtagHint": "Separati da spazio o virgola; il # è facoltativo.",
+    "replyTo": "Rispondi a",
+    "replyToInfo": "L’id esadecimale della nota a cui rispondi. Il thread viene marcato secondo NIP-10.",
+    "quote": "Cita",
+    "quoteInfo": "L’id esadecimale dell’evento da citare (tag q).",
+    "eventId": "id evento (facoltativo)",
+    "saveDraft": "Salva bozza",
+    "notEditable": "Una nota pubblicata non si può modificare: il kind 1 è un evento regolare. Correggerla vuol dire chiederne la cancellazione (kind 5) e ripubblicarla, con un id nuovo e senza le sue risposte e reazioni.",
+    "drafts": "Bozze",
+    "noDrafts": "Nessuna bozza salvata",
+    "draftKind": "bozza · kind 1",
+    "edit": "Modifica",
+    "latest": "I tuoi ultimi post brevi",
+    "noLatest": "Ancora nessun post breve."
+  },
+  "signatures": {
+    "lead": "Firma per altri con NIP-46: la tua chiave non lascia questo dispositivo.",
+    "soon": "Il banco di firma avrà questo aspetto; alcuni dettagli sono ancora da definire, quindi per ora non si può usare.",
+    "desk": "Firmo io per altri",
+    "deskHint": "Tieni aperta la pagina: gli altri chiedono, tu approvi.",
+    "relay": "Relay d’incontro",
+    "relayHint": "Il banco ascolta qui e chi chiede scrive qui.",
+    "accept": "Cosa accetti di firmare",
+    "open": "Apri il banco",
+    "requests": "Richieste",
+    "address": "Indirizzo da consegnare",
+    "addressHint": "Contiene un segreto: mandalo in privato.",
+    "none": "Nessuna richiesta.",
+    "askOthers": "Vuoi far firmare qualcun altro per te? È in"
   }
 }
