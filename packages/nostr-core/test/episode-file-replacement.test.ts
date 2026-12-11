@@ -49,7 +49,7 @@ const importato = evento(
 )
 
 const nativo = evento({
-  title: 'Episodio NMC',
+  title: 'Episodio NostrPad',
   description: 'Nato qui',
   audio: [{ url: 'https://blossom.example/abc.mp3', mime: 'audio/mpeg' }],
 })
@@ -94,7 +94,7 @@ describe('sostituisciFileEpisodio', () => {
     expect(tag(nuovo, 'duration')).toEqual([['duration', '301']])
   })
 
-  it('pins the identity of an episode born on NMC, which the feed knew by id and created_at', () => {
+  it('pins the identity of an episode born on NostrPad, which the feed knew by id and created_at', () => {
     const nuovo = sostituisciFileEpisodio(
       nativo,
       { audio: { url: 'https://blossom.example/y.mp3' } },

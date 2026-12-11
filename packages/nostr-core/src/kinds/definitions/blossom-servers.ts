@@ -8,7 +8,7 @@ import { tagsNamed } from '../tags.js'
  *
  * One `server` tag per server, most trusted first: the first is where a
  * client uploads, the others where it mirrors — and where anyone looks for a
- * file whose server has gone away, by its hash. NMC reads it at login, so that
+ * file whose server has gone away, by its hash. NostrPad reads it at login, so that
  * a new device uploads where the others do, and writes it when the user asks.
  */
 

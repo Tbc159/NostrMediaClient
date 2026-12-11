@@ -15,9 +15,9 @@ import { useMediaManager } from '~/stores/mediamanager'
  *
  * The address the apps subscribe to *is* the podcast: it has to be a name the
  * creator controls, not the service's. Three ways to get one. The first and
- * the third work today; the CNAME waits for the NMC domain and runs as a
+ * the third work today; the CNAME waits for the NostrPad domain and runs as a
  * simulation that applies nothing. The managed subdomain lives under the
- * configured suffix (`duckdns.org` until the NMC domain exists), and until the
+ * configured suffix (`duckdns.org` until the NostrPad domain exists), and until the
  * service hands names out by itself the operator turns each one on by hand.
  * Either way the model is set only when the address has passed its check: it
  * must serve this key's feed.
@@ -221,7 +221,7 @@ async function registraNome(): Promise<void> {
     } else if (!esito) {
       statoNome.value = {
         tono: 'pericolo',
-        testo: `${url} non serve ancora il feed: il nome non è attivo. L’operatore di NMC deve configurarlo; poi riprova.`,
+        testo: `${url} non serve ancora il feed: il nome non è attivo. L’operatore di NostrPad deve configurarlo; poi riprova.`,
       }
     }
   } catch (e) {
@@ -248,8 +248,8 @@ async function copia(testo: string, chi: string): Promise<void> {
     <h3 class="text-sm font-medium">Indirizzo stabile del feed</h3>
     <p class="text-xs text-[var(--testo-tenue)]">
       L’indirizzo a cui le app si iscrivono è il podcast: dev’essere un nome tuo, non quello tecnico
-      del servizio. Senza un indirizzo stabile e verificato, NMC non mostra e non consegna l’URL del
-      feed.
+      del servizio. Senza un indirizzo stabile e verificato, NostrPad non mostra e non consegna
+      l’URL del feed.
     </p>
 
     <div v-if="salvato && !cambiando" class="flex flex-col gap-2">
@@ -305,11 +305,11 @@ async function copia(testo: string, chi: string): Promise<void> {
           <input v-model="modo" type="radio" value="sottodominio" class="mt-1" />
           <span class="flex flex-col gap-1">
             <span class="flex flex-wrap items-center gap-2 font-medium">
-              Un sottodominio di NMC
+              Un sottodominio di NostrPad
             </span>
             <span class="text-xs text-[var(--testo-tenue)]">
-              Il più semplice: scegli un nome e NMC configura tutto. Il nome però è dell’operatore,
-              non tuo.
+              Il più semplice: scegli un nome e NostrPad configura tutto. Il nome però è
+              dell’operatore, non tuo.
             </span>
           </span>
         </label>
@@ -335,7 +335,7 @@ async function copia(testo: string, chi: string): Promise<void> {
             <p>
               L’intermediario chiede il feed all’indirizzo tecnico di questa chiave e lo restituisce
               con un 200, insieme alle intestazioni del servizio (compresa quella CORS, che serve a
-              NMC per verificarlo).
+              NostrPad per verificarlo).
               <strong>Mai un redirect:</strong>
               le app seguirebbero il 301 e memorizzerebbero l’indirizzo tecnico.
             </p>
@@ -352,7 +352,7 @@ async function copia(testo: string, chi: string): Promise<void> {
             </div>
             <p class="text-[var(--testo-tenue)]">
               L’intermediario punta all’indirizzo tecnico: quando le API passeranno al dominio di
-              NMC andrà aggiornato. Il tuo indirizzo, quello che le app conoscono, non cambia.
+              NostrPad andrà aggiornato. Il tuo indirizzo, quello che le app conoscono, non cambia.
             </p>
           </div>
         </details>
@@ -374,8 +374,8 @@ async function copia(testo: string, chi: string): Promise<void> {
       <!-- ── (2) ── -->
       <div v-else-if="modo === 'cname'" class="flex flex-col gap-3">
         <BaseAlert v-if="!domini.cnameAttivo.value" tono="avviso">
-          Coming soon: funzionerà quando NMC avrà il suo dominio. Puoi provare il percorso, ma non
-          applica niente.
+          Coming soon: funzionerà quando NostrPad avrà il suo dominio. Puoi provare il percorso, ma
+          non applica niente.
         </BaseAlert>
         <BaseField v-slot="{ id }" label="Il tuo dominio (o sottodominio)">
           <BaseInput :id="id" v-model="dominio" placeholder="feed.tuodominio.it" />
@@ -433,11 +433,11 @@ async function copia(testo: string, chi: string): Promise<void> {
           <code class="break-all">{{ anteprima }}</code>
         </p>
         <p class="text-xs text-[var(--testo-tenue)]">
-          Il nome è dell’operatore di NMC, che si impegna a mantenere un redirect 301 verso il tuo
-          nuovo feed se un giorno te ne vai. Cambiarlo vorrà dire un trasloco.
+          Il nome è dell’operatore di NostrPad, che si impegna a mantenere un redirect 301 verso il
+          tuo nuovo feed se un giorno te ne vai. Cambiarlo vorrà dire un trasloco.
           <template v-if="!domini.sottodominiAttivi.value">
-            Per ora l’operatore attiva ogni nome a mano: NMC lo salva solo quando serve davvero il
-            feed di questa chiave.
+            Per ora l’operatore attiva ogni nome a mano: NostrPad lo salva solo quando serve davvero
+            il feed di questa chiave.
           </template>
         </p>
         <BaseButton

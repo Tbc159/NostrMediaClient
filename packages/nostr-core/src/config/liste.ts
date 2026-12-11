@@ -6,7 +6,7 @@ import type { ClientConfig, RawEnv } from './defaults.js'
  *
  * The read and write relays become the key's kind 10002 (NIP-65), the
  * Blossom servers its kind 10063 (BUD-03). Every Nostr client reads them, and
- * NMC reads them at login so that a new device starts from the user's relays
+ * NostrPad reads them at login so that a new device starts from the user's relays
  * instead of the `.env` ones. The indexers and the drafts relay stay out: the
  * first are this client's business, the second is private by design.
  *

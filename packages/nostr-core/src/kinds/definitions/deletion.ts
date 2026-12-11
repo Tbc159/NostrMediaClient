@@ -8,7 +8,7 @@ import { tagsNamed } from '../tags.js'
  *
  * The author asks relays and clients to stop showing some of their own
  * events. It is a request, not a guarantee: a relay may keep the event, a
- * client may still show it. NMC sends one in a single case, when an
+ * client may still show it. NostrPad sends one in a single case, when an
  * episode's file is replaced: a kind 54 cannot be edited, so the new version
  * is another event, and without this request the Nostr clients that read the
  * episodes directly would show both.

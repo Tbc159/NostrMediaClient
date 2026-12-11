@@ -53,7 +53,7 @@ export function isUuid(valore: string): boolean {
  * The seed is the URL **without the scheme and without trailing slashes**, so
  * `https://` and `http://` give the same identity. It is meant to be computed
  * once, from the feed's first address, and then kept: it is the podcast's
- * identity even when the feed moves, which is why NMC writes it into the 10154
+ * identity even when the feed moves, which is why NostrPad writes it into the 10154
  * instead of recomputing it.
  */
 export async function podcastGuidPerUrl(url: string): Promise<string> {

@@ -7,7 +7,7 @@ import type { NostrEvent } from './types.js'
  * The Podcasting 2.0 data a podcast carries beyond NIP-F4, shared by the
  * episode (kind 54) and the show's card (kind 10154).
  *
- * NIP-F4 has no field for them, but a podcast that moves to NMC from another
+ * NIP-F4 has no field for them, but a podcast that moves to NostrPad from another
  * host already has them, and losing them on the way has a cost the creator
  * pays: `value` is what tells Fountain and the other Lightning players whom to
  * send a boost to. They are written as positional tags mirroring the attributes

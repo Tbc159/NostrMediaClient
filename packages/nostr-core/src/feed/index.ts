@@ -233,7 +233,7 @@ export function episodiFuoriDalFeed(
  * lines, tags go, entities are decoded, spaces collapse.
  *
  * Hosts write descriptions as HTML (Anchor wraps every one in `<p>`) while
- * NMC writes plain text: two descriptions with the same words have to compare
+ * NostrPad writes plain text: two descriptions with the same words have to compare
  * as equal. YouTube also refuses HTML in descriptions, which is the other
  * reason an import passes through here.
  */
@@ -282,7 +282,7 @@ const DATA_IT = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeZone
 const normalizza = (t: string): string => testoDaHtml(t).replace(/\s+/g, ' ').trim()
 
 /**
- * Compares the old host's feed with NMC's, before the redirect.
+ * Compares the old host's feed with NostrPad's, before the redirect.
  *
  * It is the check that tells whether moving loses anything. Blocking: a
  * different show identity (`podcast:guid`), and an old episode missing from the

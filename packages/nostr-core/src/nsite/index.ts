@@ -7,17 +7,17 @@ import { sha256Hex } from '../utils/hash.js'
  * NIP-5A static sites ("nsites"): a signed manifest maps paths to Blossom
  * hashes, and any gateway can serve them.
  *
- * NMC uses it for one thing: publishing the podcast's RSS feed as a static
+ * NostrPad uses it for one thing: publishing the podcast's RSS feed as a static
  * file. The feed's content is then independent of any single server — any
  * gateway that reads the manifest serves the same bytes, checked against the
  * signed hash — and the only name left in the URL is the one in front of it:
  * the gateway's, or the creator's own domain through a reverse proxy.
  *
  * Only the root site (kind 15128) is written here. A root site is one per key,
- * and NMC's recommended flow already gives each podcast a key of its own, so
+ * and NostrPad's recommended flow already gives each podcast a key of its own, so
  * the feed can live at `/feed.xml` with room for the show's page at `/`. Since
  * the same manifest may also carry a site published by another tool, every
- * path NMC does not own is kept as it is.
+ * path NostrPad does not own is kept as it is.
  */
 
 export const NSITE_ROOT_KIND = 15128
@@ -97,7 +97,7 @@ export interface RootManifestInput {
  *
  * Every other tag of the previous manifest is kept — other paths, `title`,
  * `source`, `app` and whatever a tool newer than this one wrote — because the
- * root site belongs to the key, not to NMC. The aggregate `x` tag is the only
+ * root site belongs to the key, not to NostrPad. The aggregate `x` tag is the only
  * one recomputed: it describes the paths, and the paths changed.
  */
 export async function buildRootManifest(input: RootManifestInput): Promise<{

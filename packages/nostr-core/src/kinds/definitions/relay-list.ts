@@ -10,7 +10,7 @@ import { tagsNamed } from '../tags.js'
  * looks a podcast's key up on the indexer relays, reads its 10002 and asks the
  * write relays listed there. A key born a minute ago has none, and without it
  * the service would query its fallback relays only and might never see the
- * episodes. That is why NMC writes one when it creates a dedicated key.
+ * episodes. That is why NostrPad writes one when it creates a dedicated key.
  *
  * One `r` tag per relay: with no marker the relay is used both ways, with
  * `read` or `write` only that way.

@@ -8,7 +8,7 @@ import { relayListDefinition } from '../src/kinds/definitions/relay-list.js'
 import type { EventTemplate, NostrEvent } from '../src/kinds/types.js'
 
 /**
- * The data a podcast needs to move to NMC without losing anything: the
+ * The data a podcast needs to move to NostrPad without losing anything: the
  * identities the apps recognise it by, the original dates, the numbering, and
  * the Podcasting 2.0 data its listeners depend on.
  */
@@ -68,7 +68,7 @@ describe('an imported episode keeps what the apps know it by', () => {
     expect(letto.publishedAt).toBe(importato.publishedAt)
   })
 
-  it('writes none of it for an episode born on NMC', () => {
+  it('writes none of it for an episode born on NostrPad', () => {
     // Its event id is its GUID, and it never changes: a kind 54 is immutable.
     const t = podcastEpisodeDefinition.build(EPISODIO, CTX)
     expect(t.tags.some((x) => x[0] === 'i' || x[0] === 'k' || x[0] === 'published_at')).toBe(false)

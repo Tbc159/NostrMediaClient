@@ -171,7 +171,7 @@ export interface PodcastEpisodeInput {
   duration?: number
   /** Present (even empty) = an explicit episode. */
   contentWarning?: string
-  /** The GUID on the old host. Absent for an episode born on NMC: its id is its GUID. */
+  /** The GUID on the old host. Absent for an episode born on NostrPad: its id is its GUID. */
   guidOriginale?: string
   /** The original publication date, in unix seconds. It cannot be in the future. */
   publishedAt?: number

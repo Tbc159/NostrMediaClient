@@ -12,7 +12,7 @@ import {
 } from '../src/podcast/import.js'
 
 /**
- * Reading another host's feed to move the podcast to NMC, and checking before
+ * Reading another host's feed to move the podcast to NostrPad, and checking before
  * the redirect that nothing is lost. The Anchor fixture is the real test feed
  * from Spotify for Creators; the others are synthetic and cover what that show
  * does not have.
@@ -256,7 +256,7 @@ describe('testoDaHtml', () => {
   })
 })
 
-/** An NMC feed equivalent to the Anchor one, as the service will produce it after Prompt K. */
+/** An NostrPad feed equivalent to the Anchor one, as the service will produce it after Prompt K. */
 function feedNmc(modifica: (xml: string) => string = (x) => x): string {
   const xml = `<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">
   <channel>
@@ -290,7 +290,7 @@ function feedNmc(modifica: (xml: string) => string = (x) => x): string {
 describe('confrontaFeed — the parity check before the redirect', () => {
   const vecchio = riassumiFeedPodcast(ANCHOR)
 
-  it('finds full parity with an equivalent NMC feed', async () => {
+  it('finds full parity with an equivalent NostrPad feed', async () => {
     const esito = await confrontaFeed(vecchio, riassumiFeedPodcast(feedNmc()), {
       urlVecchio: URL_ANCHOR,
     })

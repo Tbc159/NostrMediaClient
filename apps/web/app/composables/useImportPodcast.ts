@@ -33,7 +33,7 @@ import { useMediaManager } from '~/stores/mediamanager'
 export const LIMITE_IMPORT_BYTE = 2 * 1024 ** 3
 
 /**
- * Moving a podcast to NMC from another host.
+ * Moving a podcast to NostrPad from another host.
  *
  * The steps, in the order the page walks them: read the old feed; stop if its
  * owner has locked it; preview what will be carried and what will not; look at

@@ -12,8 +12,8 @@ import type { RiassuntoFeed } from './index.js'
  *   1. their own domain, through an intermediary of theirs (a reverse proxy)
  *      that asks the service for the feed and answers with a 200;
  *   2. their own domain pointed at the service with a CNAME — coming with the
- *      NMC domain;
- *   3. a subdomain the NMC operator manages for them — coming with the NMC
+ *      NostrPad domain;
+ *   3. a subdomain the NostrPad operator manages for them — coming with the NostrPad
  *      domain.
  *
  * Never an HTTP redirect in front of the service: the apps follow a 301 and

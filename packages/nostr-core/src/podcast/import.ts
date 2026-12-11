@@ -6,7 +6,7 @@ import { podcastGuidPerUrl } from '../utils/uuid.js'
 import { PIATTAFORME, type Piattaforma } from './platforms.js'
 
 /**
- * Reading a podcast's RSS feed from another host, to move it to NMC.
+ * Reading a podcast's RSS feed from another host, to move it to NostrPad.
  *
  * The aim is that nothing the creator built there is lost: the identities the
  * apps know the show and its episodes by, the dates, the numbering, and the
@@ -214,7 +214,7 @@ const SUPPORTATI = new Set([
 /**
  * Parts of another element, not elements of their own: listing them would
  * count one thing twice. `valueTimeSplit` is *not* here on purpose — it is a
- * part of the split NMC does not carry, and the creator should know.
+ * part of the split NostrPad does not carry, and the creator should know.
  */
 const SOTTOELEMENTI = new Set(['source', 'integrity'])
 

@@ -106,7 +106,7 @@ export function useIndirizzoStabile(chiave?: () => string | null | undefined) {
         })
       } catch {
         throw new Error(
-          `Il browser non riesce a leggere ${url.trim()}. La causa più probabile è l’intermediario che non fa passare l’header CORS (Access-Control-Allow-Origin) del servizio: le app lo leggerebbero lo stesso, ma NMC non può verificarlo. Altrimenti l’indirizzo non risponde.`,
+          `Il browser non riesce a leggere ${url.trim()}. La causa più probabile è l’intermediario che non fa passare l’header CORS (Access-Control-Allow-Origin) del servizio: le app lo leggerebbero lo stesso, ma NostrPad non può verificarlo. Altrimenti l’indirizzo non risponde.`,
         )
       }
       if (

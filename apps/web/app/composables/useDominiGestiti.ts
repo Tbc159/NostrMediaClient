@@ -10,14 +10,14 @@ import {
 import { useMediaManager } from '~/stores/mediamanager'
 
 /**
- * The feed's stable address on a domain NMC manages: a CNAME to the service,
+ * The feed's stable address on a domain NostrPad manages: a CNAME to the service,
  * or a subdomain the operator sets up.
  *
  * Until the service hands names out, both run on a **simulation**: it answers
  * like the service would, but it calls nothing and signs nothing. The
- * subdomain it hands back is `<name>.<suffix>` (`duckdns.org` until the NMC
+ * subdomain it hands back is `<name>.<suffix>` (`duckdns.org` until the NostrPad
  * domain exists), which the operator turns on by hand: the page keeps it only
- * after checking that it serves this key's feed. The CNAME needs the NMC
+ * after checking that it serves this key's feed. The CNAME needs the NostrPad
  * domain, so its simulation saves nothing.
  *
  * The real implementation talks to the endpoints of Prompts L and M with a
