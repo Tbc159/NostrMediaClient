@@ -134,7 +134,14 @@ export const podcastEpisodeSchema = z.object({
   description: z.string().optional(),
   image: z.string().optional(),
   /** The audio sources, in order. The first is the main one. */
-  audio: z.array(z.object({ url: z.string(), mime: z.string().optional() })),
+  /**
+   * `size`, in bytes, is NostrPad's: a fourth element of the `audio` tag after
+   * the MIME type, which other readers ignore. It spares the feed asking a
+   * server that may not answer a browser (no CORS) how big the file is.
+   */
+  audio: z.array(
+    z.object({ url: z.string(), mime: z.string().optional(), size: z.number().optional() }),
+  ),
   /** The duration in seconds, when declared: the feed puts it in itunes:duration. */
   duration: z.number().optional(),
   /** Explicit content (NIP-36): the reason, when there is one. */
@@ -159,7 +166,7 @@ export interface PodcastEpisodeInput {
   title: string
   description?: string
   image?: string
-  audio: { url: string; mime?: string }[]
+  audio: { url: string; mime?: string; size?: number }[]
   /** Seconds; it gets rounded. */
   duration?: number
   /** Present (even empty) = an explicit episode. */
@@ -213,10 +220,14 @@ export const podcastEpisodeDefinition = defineKind<PodcastEpisodeParsed, Podcast
       ...(image !== undefined ? { image } : {}),
       audio: tagsNamed(event, 'audio')
         .filter((t) => typeof t[1] === 'string' && t[1] !== '')
-        .map((t) => ({
-          url: t[1] as string,
-          ...(t[2] ? { mime: t[2] } : {}),
-        })),
+        .map((t) => {
+          const size = Number(t[3])
+          return {
+            url: t[1] as string,
+            ...(t[2] ? { mime: t[2] } : {}),
+            ...(t[2] && Number.isInteger(size) && size > 0 ? { size } : {}),
+          }
+        }),
       ...(Number.isFinite(durata) && durata > 0 ? { duration: durata } : {}),
       ...(avviso ? { contentWarning: avviso[1] ?? '' } : {}),
       ...(guidOriginale ? { guidOriginale } : {}),
@@ -272,7 +283,13 @@ export const podcastEpisodeDefinition = defineKind<PodcastEpisodeParsed, Podcast
         ...optionalTag('image', input.image),
         // The MIME type is optional per the specification, but without it the
         // player has to guess it from the URL's extension.
-        ...input.audio.map((a) => (a.mime ? ['audio', a.url, a.mime] : ['audio', a.url])),
+        ...input.audio.map((a) =>
+          a.mime
+            ? a.size && a.size > 0
+              ? ['audio', a.url, a.mime, String(Math.round(a.size))]
+              : ['audio', a.url, a.mime]
+            : ['audio', a.url],
+        ),
         ...(input.duration && input.duration > 0
           ? [['duration', String(Math.round(input.duration))]]
           : []),

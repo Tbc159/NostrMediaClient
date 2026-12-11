@@ -251,8 +251,12 @@ export function useNsiteFeed() {
         )
       }
 
+      // A size the episode declares (written at import) needs no request: only
+      // the others are asked, and a server without CORS cannot answer anyway.
       const audioUrls = episodes.flatMap((e) =>
-        e.tags.filter((t) => t[0] === 'audio' && t[1]).map((t) => t[1] as string),
+        e.tags
+          .filter((t) => t[0] === 'audio' && t[1] && !(Number(t[3]) > 0))
+          .map((t) => t[1] as string),
       )
       const lengths = await enclosureLengths(audioUrls)
       card.value = showCard
@@ -275,8 +279,9 @@ export function useNsiteFeed() {
         ? episodiCheSparirebbero(riassumiFeedPodcast(publishedXml), built)
         : []
       const unknownLengths = built.episodes.filter((e) => {
-        const first = e.tags.find((t) => t[0] === 'audio')?.[1]
-        return first ? lengths.get(first) == null : false
+        const first = e.tags.find((t) => t[0] === 'audio')
+        if (!first?.[1] || Number(first[3]) > 0) return false
+        return lengths.get(first[1]) == null
       }).length
 
       draft.value = {

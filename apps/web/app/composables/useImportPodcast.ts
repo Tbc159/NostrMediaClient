@@ -65,7 +65,7 @@ export interface FileMancanti {
  * hand. `immagine: null` is the choice to go without an image of its own.
  */
 export interface FileAllegati {
-  audio?: { url: string; mime: string }
+  audio?: { url: string; mime: string; size?: number }
   immagine?: string | null
 }
 
@@ -110,6 +110,7 @@ const nomeDaUrl = (url: string, ripiego: string): string => {
 }
 
 export function useImportPodcast() {
+  const { t } = useI18n()
   const identita = useIdentity()
   const servizio = useMediaManager()
   const blossom = useBlossom()
@@ -151,11 +152,9 @@ export function useImportPodcast() {
       try {
         risposta = await fetch(urlFonte.value, { mode: 'cors' })
       } catch {
-        throw new Error(
-          'Il browser non può leggere questo feed: il server non lo permette da un’altra pagina (CORS). Apri l’indirizzo in una scheda, salva il file .xml e caricalo qui, oppure incollane il contenuto.',
-        )
+        throw new Error(t('import.errors.cors'))
       }
-      if (!risposta.ok) throw new Error(`Il server del feed ha risposto ${risposta.status}.`)
+      if (!risposta.ok) throw new Error(t('import.errors.status', { status: risposta.status }))
       await leggiTesto(await risposta.text(), urlFonte.value)
     } catch (e) {
       lettura.value = null
@@ -168,6 +167,8 @@ export function useImportPodcast() {
   // ── 2. the choices of the preview ──────────────────────────────────────
 
   const modoFile = ref<ModoFile>('copia')
+  /** Episodes published with a file left at the old host's address, to replace later. */
+  const restatiOriginali = ref(new Set<string>())
   /** Episodes that keep their original URLs whatever the general choice. */
   const originaliPerEpisodio = ref(new Set<string>())
   /** The indices of the show's split recipients to drop. */
@@ -235,11 +236,9 @@ export function useImportPodcast() {
       tipo: p.tipo ?? 'episodic',
       categoria: p.categoria ?? null,
     })
-    originaliPerEpisodio.value = new Set(
-      // Without a GUID the apps know an episode by its audio URL: copying it
-      // would make it look new, so it keeps the original by default.
-      esito.episodi.filter((e) => !e.guid).map(chiaveEpisodio),
-    )
+    // Every file is copied: an episode without a GUID has its audio URL as its
+    // GUID (see the core import), so a copy does not make it look new.
+    originaliPerEpisodio.value = new Set()
     // The recipients marked as a fee are, nearly always, the old host.
     destinatariEsclusi.value = new Set(
       (p.valore?.destinatari ?? []).flatMap((d, i) => (d.fee ? [i] : [])),
@@ -306,53 +305,31 @@ export function useImportPodcast() {
     const d = datiEsistenti.value
     if (!d) return []
     return [
-      ...(d.feedUrl ? [`ha già un indirizzo del feed (${d.feedUrl})`] : []),
-      ...linkPiattaforme.value.map((nome) => `ha un link a ${nome}`),
+      ...(d.feedUrl ? [t('import.signs.feed', { url: d.feedUrl })] : []),
+      ...linkPiattaforme.value.map((nome) => t('import.signs.link', { name: nome })),
     ]
   })
 
   /**
-   * Whether the existing card must be protected from being replaced.
+   * Whether the existing card is protected from being replaced: always, unless
+   * it is this very show (same `podcast:guid`, an import being resumed).
    *
-   * In doubt it is: replacing a podcast that is out there would turn it into
-   * another one for every app that follows it, and there is no undoing that.
-   * A stable address settles it. Platform links alone do not: a card made by
-   * hand for a show still on its old host carries that show's own links, and
-   * only the creator knows which of the two it is, so the creator is asked.
+   * One podcast per key. Replacing a card that is out there would turn that
+   * podcast into another one for every app that follows it, and there is no
+   * undoing it: an identity that has a podcast takes the imported one on a
+   * dedicated key, without questions.
    */
-  const schedaProtetta = computed(() => {
-    if (!schedaEsistente.value || stessoShow.value) return false
-    if (datiEsistenti.value?.feedUrl) return true
-    if (linkPiattaforme.value.length > 0) return linkDelloShow.value !== 'si'
-    return rispostaDistribuita.value !== 'no'
-  })
+  const schedaProtetta = computed(() => !!schedaEsistente.value && !stessoShow.value)
 
-  /** Protected beyond doubt: the card is another podcast out there. */
-  const distribuitaCerta = computed(
-    () =>
-      schedaProtetta.value &&
-      (!!datiEsistenti.value?.feedUrl ||
-        (linkPiattaforme.value.length > 0
-          ? linkDelloShow.value === 'no'
-          : rispostaDistribuita.value === 'si')),
-  )
+  /** Kept for the page: the card is another podcast, so a dedicated key is needed. */
+  const distribuitaCerta = schedaProtetta
 
   /** Why the active key cannot take this podcast, for the key's question. */
-  const bloccoQuesta = computed<string | null>(() => {
-    if (!schedaProtetta.value) return null
-    const titolo = datiEsistenti.value?.title ?? 'senza titolo'
-    if (
-      distribuitaCerta.value &&
-      linkPiattaforme.value.length === 0 &&
-      !datiEsistenti.value?.feedUrl
-    ) {
-      return `Ha già la scheda «${titolo}», pubblicata su qualche piattaforma: un secondo podcast non ci sta.`
-    }
-    if (distribuitaCerta.value) {
-      return `Ha già la scheda «${titolo}», distribuita: un secondo podcast non ci sta.`
-    }
-    return `Ha già la scheda «${titolo}»: rispondi prima alla domanda qui sopra.`
-  })
+  const bloccoQuesta = computed<string | null>(() =>
+    schedaProtetta.value
+      ? t('import.key.oneEach', { title: datiEsistenti.value?.title ?? '—' })
+      : null,
+  )
 
   // ── 3b. which key ──────────────────────────────────────────────────────
 
@@ -504,7 +481,10 @@ export function useImportPodcast() {
         const r = await sistemaFile(campi.immagine, 'immagine', { copia: true })
         if (r.nonCopiato) {
           noteScheda.value.push(
-            `${nomeDaUrl(campi.immagine, 'immagine')} resta all’indirizzo originale: ${r.nonCopiato}`,
+            t('import.keptOriginal', {
+              name: nomeDaUrl(campi.immagine, 'immagine'),
+              why: r.nonCopiato,
+            }),
           )
         }
         campi.immagine = r.url
@@ -517,18 +497,15 @@ export function useImportPodcast() {
 
   async function preparaEPubblicaScheda(): Promise<boolean> {
     if (!chiavePronta.value) {
-      scheda.errore.value = 'Scegli prima su quale chiave vive il podcast.'
+      scheda.errore.value = t('import.errors.chooseKey')
       return false
     }
     if (stessoShow.value) {
-      scheda.errore.value =
-        'La scheda su questa chiave è già quella di questo show: si importano solo gli episodi che mancano.'
+      scheda.errore.value = t('import.errors.sameShow')
       return false
     }
     if (schedaProtetta.value) {
-      scheda.errore.value = distribuitaCerta.value
-        ? 'La scheda già presente risulta distribuita: due podcast non stanno su una chiave. Importa su una chiave dedicata.'
-        : 'Questa chiave ha già una scheda podcast: rispondi alla domanda sulla scheda, oppure importa su una chiave dedicata. Sostituire un podcast distribuito lo trasformerebbe in un altro.'
+      scheda.errore.value = t('import.errors.protected')
       return false
     }
     await copiaCopertina()
@@ -574,7 +551,7 @@ export function useImportPodcast() {
     url: string,
     tipo: 'audio' | 'immagine' | 'testo',
     opzioni: { mime?: string; peso?: number; copia: boolean },
-  ): Promise<{ url: string; mime?: string; nonCopiato?: string }> {
+  ): Promise<{ url: string; mime?: string; size?: number; nonCopiato?: string }> {
     const originale = { url, ...(opzioni.mime ? { mime: opzioni.mime } : {}) }
     if (!opzioni.copia) return originale
 
@@ -583,7 +560,7 @@ export function useImportPodcast() {
       if (prima.esito === 'rifiutato') return { ...originale, nonCopiato: prima.motivo }
     }
     try {
-      fase.value = `Scarico ${nomeDaUrl(url, tipo)}…`
+      fase.value = t('import.steps.download', { name: nomeDaUrl(url, tipo) })
       const opzioniDownload = { mediaManager: servizio.client }
       const { blob } =
         tipo === 'immagine'
@@ -594,10 +571,13 @@ export function useImportPodcast() {
         blob,
         { mime, nome: nomeDaUrl(url, tipo) },
         (passo, server) => {
-          fase.value = `${passo === 'invio' ? 'Carico' : 'Replico'} ${nomeDaUrl(url, tipo)} su ${server}…`
+          fase.value = t(passo === 'invio' ? 'uploader.sending' : 'import.steps.mirror', {
+            name: nomeDaUrl(url, tipo),
+            server,
+          })
         },
       )
-      return { url: descrittore.url, mime }
+      return { url: descrittore.url, mime, ...(descrittore.size ? { size: descrittore.size } : {}) }
     } catch (e) {
       const motivo =
         e instanceof BlossomError ? e.message : e instanceof Error ? e.message : String(e)
@@ -616,7 +596,7 @@ export function useImportPodcast() {
       ...(file.mime ? { mime: file.mime } : {}),
     })
     if (r.nonCopiato) {
-      note.push(`${nomeDaUrl(file.url, 'testo')} resta all’indirizzo originale: ${r.nonCopiato}`)
+      note.push(t('import.keptOriginal', { name: nomeDaUrl(file.url, 'testo'), why: r.nonCopiato }))
     }
     return { url: r.url, ...(r.mime ? { mime: r.mime } : {}) }
   }
@@ -630,7 +610,14 @@ export function useImportPodcast() {
     }
     const mancanti: FileMancanti = {}
 
-    let audio: { url: string; mime?: string }
+    /*
+     * A file that cannot be copied — a server that does not let the browser
+     * read it (CORS), a Blossom refusal — stays at its original address: the
+     * episode is published and plays, and Episodes marks it, to be replaced
+     * by hand once the file is downloaded from the old host. The size the old
+     * feed declared is saved with it, so the new feed does not have to ask.
+     */
+    let audio: { url: string; mime?: string; size?: number }
     const audioAllegato = giaQui().audio
     if (audioAllegato) {
       audio = audioAllegato
@@ -640,10 +627,16 @@ export function useImportPodcast() {
         ...(e.audio!.mime ? { mime: e.audio!.mime } : {}),
         ...(e.audio!.peso ? { peso: e.audio!.peso } : {}),
       })
-      audio = { url: r.url, ...(r.mime ? { mime: r.mime } : {}) }
-      if (r.nonCopiato) mancanti.audio = r.nonCopiato
+      const size = r.size ?? (r.nonCopiato || !copia ? e.audio!.peso : undefined)
+      audio = { url: r.url, ...(r.mime ? { mime: r.mime } : {}), ...(size ? { size } : {}) }
+      if (r.nonCopiato) {
+        note.push(t('import.keptOriginal', { name: nomeDaUrl(r.url, 'audio'), why: r.nonCopiato }))
+        restatiOriginali.value = new Set([...restatiOriginali.value, chiave])
+      }
       // A copy that worked is kept: a later run does not download it again.
-      else if (copia && r.mime) ricorda({ audio: { url: r.url, mime: r.mime } })
+      else if (copia && r.mime) {
+        ricorda({ audio: { url: r.url, mime: r.mime, ...(size ? { size } : {}) } })
+      }
     }
 
     let immagine: string | undefined
@@ -653,8 +646,12 @@ export function useImportPodcast() {
     } else if (e.immagine) {
       const r = await sistemaFile(e.immagine, 'immagine', { copia })
       immagine = r.url
-      if (r.nonCopiato) mancanti.immagine = r.nonCopiato
-      else if (copia) ricorda({ immagine: r.url })
+      if (r.nonCopiato) {
+        note.push(
+          t('import.keptOriginal', { name: nomeDaUrl(r.url, 'immagine'), why: r.nonCopiato }),
+        )
+        restatiOriginali.value = new Set([...restatiOriginali.value, chiave])
+      } else if (copia) ricorda({ immagine: r.url })
     }
 
     if (mancanti.audio || mancanti.immagine) throw new InAttesaDelFile(mancanti)
@@ -696,25 +693,23 @@ export function useImportPodcast() {
     if (giaPresente(e)) {
       avanzamento.value[chiave] = {
         stato: 'gia-presente',
-        note: ['Già su questa chiave: saltato.'],
+        note: [t('import.alreadyHere')],
       }
       return
     }
     try {
       const input = await inputEpisodio(e, stato.note)
-      fase.value = `Firmo «${e.titolo}»…`
+      fase.value = t('episodes.signing', { title: e.titolo })
       const template = podcastEpisodeDefinition.build(input, {
         pubkey: identita.pubkey ?? '',
         now: Math.floor(Date.now() / 1000),
       })
       const firmato = await identita.firma(template)
-      fase.value = `Pubblico «${e.titolo}»…`
+      fase.value = t('episodes.publishing', { title: e.titolo })
       const riuscita = await invio.pubblica(firmato)
       avanzamento.value[chiave] = {
         stato: riuscita ? 'pubblicato' : 'errore',
-        note: riuscita
-          ? stato.note
-          : [...stato.note, invio.errore.value ?? 'Nessun relay l’ha accettato.'],
+        note: riuscita ? stato.note : [...stato.note, invio.errore.value ?? t('episodes.noRelay')],
         ...(invio.esito.value ? { esito: invio.esito.value } : {}),
       }
       // A second run in this session must skip it without re-reading the relays.
@@ -739,7 +734,7 @@ export function useImportPodcast() {
    */
   async function importaEpisodi(): Promise<void> {
     if (!identita.puoFirmare) {
-      errore.value = identita.motivoNonFirmabile ?? 'Serve un’identità che possa firmare.'
+      errore.value = identita.motivoNonFirmabile ?? t('episodes.needSigner')
       return
     }
     if (modoFile.value === 'copia' && blossom.motivoNonCaricabile.value) {
@@ -747,8 +742,7 @@ export function useImportPodcast() {
       return
     }
     if (superaLimite.value) {
-      errore.value =
-        'Il lotto supera il limite di sicurezza: scegli meno episodi, oppure tieni per alcuni l’URL originale.'
+      errore.value = t('import.errors.overLimit')
       return
     }
     errore.value = null
@@ -766,7 +760,7 @@ export function useImportPodcast() {
   /** One waiting episode, published again after a change to its files. */
   async function riprova(e: EpisodioImportato): Promise<void> {
     if (!identita.puoFirmare) {
-      errore.value = identita.motivoNonFirmabile ?? 'Serve un’identità che possa firmare.'
+      errore.value = identita.motivoNonFirmabile ?? t('episodes.needSigner')
       return
     }
     errore.value = null
@@ -803,14 +797,14 @@ export function useImportPodcast() {
       const mime = file.type || (tipo === 'audio' ? 'audio/mpeg' : 'image/jpeg')
       const prima = await blossom.chiedi(file.size, mime)
       if (prima.esito === 'rifiutato') throw new Error(prima.motivo)
-      fase.value = `Carico ${file.name}…`
+      fase.value = t('episodes.uploading', { name: file.name })
       const { descrittore } = await blossom.carica(file, { mime, nome: file.name })
       allegati.value = {
         ...allegati.value,
         [chiave]: {
           ...allegati.value[chiave],
           ...(tipo === 'audio'
-            ? { audio: { url: descrittore.url, mime } }
+            ? { audio: { url: descrittore.url, mime, size: file.size } }
             : { immagine: descrittore.url }),
         },
       }
@@ -848,6 +842,7 @@ export function useImportPodcast() {
     leggiTesto,
     // choices
     modoFile,
+    restatiOriginali,
     originaliPerEpisodio,
     destinatariEsclusi,
     lotto,

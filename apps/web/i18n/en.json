@@ -1114,5 +1114,109 @@
       "description": "the description",
       "audio": "an audio file on Blossom"
     }
+  },
+  "import": {
+    "read": {
+      "title": "1 · Your current feed",
+      "subtitle": "Bring here a podcast published on Spotify, Anchor or another host, keeping episodes, identity and listeners.",
+      "url": "Current RSS feed address",
+      "urlInfo": "On Spotify for Creators: Settings → Distribution → RSS feed.",
+      "go": "Read the feed",
+      "paste": "Paste or upload the file",
+      "xml": "Feed content (XML)",
+      "readPasted": "Read the pasted text",
+      "orFile": "or a file"
+    },
+    "locked": {
+      "title": "This feed is locked against imports.",
+      "text": "The old host locked it with the podcast:locked tag, precisely so that the show is not copied elsewhere without the owner's permission. Unlock it from the old host's panel and read it again.",
+      "owner": "Declared owner: {owner}"
+    },
+    "key": {
+      "oneEach": "This identity already has the podcast «{title}»: one podcast per key, so the imported one gets a dedicated key.",
+      "resume": "This key already has «{title}», and it is this same show (same podcast:guid): the import resumes where it stopped. The card stays as it is; only the missing episodes are published.",
+      "hasPodcast": "This identity already has the podcast «{title}»: the imported one gets a key of its own.",
+      "native": "{n} episodes already published on this key will end up in the feed of «{title}». If they do not belong there, import on a dedicated key."
+    },
+    "show": {
+      "identity": "Inherited identity: {guid}",
+      "computed": "(computed from the old feed's address, as Podcast Index knows it)",
+      "unchanged": "The card on this key stays as it is: change it from the Show tab.",
+      "plainText": "Already turned into plain text: YouTube refuses HTML.",
+      "cover": "Cover (URL)"
+    },
+    "notCarried": "These elements of the old feed will not be carried over:",
+    "where": {
+      "show": "in the show",
+      "episodes": "in {n} episodes"
+    },
+    "value": {
+      "hint": "So Fountain and the other apps know whom to send sats to. Remove whoever should not get them any more: often the old host, marked as «fee».",
+      "include": "Include {name}",
+      "share": "share {n}",
+      "fee": "fee",
+      "none": "Without recipients the show gets no more boosts."
+    },
+    "already": {
+      "title": "Where it is already listed",
+      "hint": "Paste the show's link on the platforms where it already is: there it will follow the redirect from the old host, and the Distribution tab will remind you not to submit it again."
+    },
+    "episodes": {
+      "title": "4 · Episodes and files",
+      "subtitle": "The files are copied to Blossom. One that cannot be copied stays at its old address for now: the episode plays, and you replace the file later from Episodes.",
+      "weight": "To copy in this batch: {size} (safety limit {limit} per import).",
+      "noWeight": "{n} episodes do not declare their size and are not counted.",
+      "overLimit": "The batch is over the safety limit. Copy the newest that fit now and the rest later: running the import again skips the episodes already published.",
+      "fit": "Select the newest within the limit",
+      "include": "Import {title}",
+      "noAudio": "no audio",
+      "attachAudio": "Attach the audio",
+      "useOriginal": "Publish with the original address",
+      "leftOriginal": "Some files stayed at the old host: the episodes play, but still depend on it. Download them from its panel and replace them in"
+    },
+    "state": {
+      "in-attesa": "waiting",
+      "gia-presente": "already here",
+      "in-corso": "in progress…",
+      "in-attesa-file": "waiting for the file, not published",
+      "pubblicato": "published",
+      "saltato": "skipped",
+      "errore": "error"
+    },
+    "publish": {
+      "title": "5 · Publish",
+      "signatures": "With an extension you will be asked to sign several times: once for the card, once per episode, and once per file copied to Blossom.",
+      "card": "1. Publish the card",
+      "episodes": "2. Import {n} episodes",
+      "then": "Then: publish the feed and compare it, and move the platforms (Distribution). Go to"
+    },
+    "noDate": "no date",
+    "alreadyHere": "Already on this key: skipped.",
+    "keptOriginal": "{name} stays at its original address ({why}): replace it from Episodes when you have the file.",
+    "steps": {
+      "download": "Downloading {name}…",
+      "mirror": "Copying {name} to {server}…"
+    },
+    "signs": {
+      "feed": "it already has a feed address ({url})",
+      "link": "it links to {name}"
+    },
+    "errors": {
+      "cors": "The browser cannot read this feed: its server does not allow it from another page (CORS). Open the address in a tab, save the .xml file and upload it here, or paste its content.",
+      "status": "The feed's server answered {status}.",
+      "chooseKey": "Choose first which key the podcast lives on.",
+      "sameShow": "The card on this key is already this show's: only the missing episodes are imported.",
+      "protected": "This key already has a podcast card: import on a dedicated key. One podcast per key.",
+      "overLimit": "The batch is over the safety limit: choose fewer episodes."
+    },
+    "warnings": {
+      "guid-calcolato": "The feed declares no podcast:guid: the one computed from its address ({guid}) applies, and it is the one inherited.",
+      "identita-ambigua": "The feed says it lives at {self}, but it was downloaded from {source}: the identity is computed from the first, the one the directories know.",
+      "senza-identita": "The feed declares no podcast:guid and its address is unknown: give the feed's URL to inherit the show's identity.",
+      "email-vuota": "The feed declares no owner email: Spotify, Amazon and YouTube use it to check that the podcast is yours. Add it to the card.",
+      "senza-guid": "«{episode}» has no GUID: the apps know it by its audio address, which becomes its GUID. So the file can be copied to Blossom without it looking like a new episode.",
+      "senza-audio": "«{episode}» has no audio (enclosure): it cannot become an episode and will be skipped.",
+      "html-descrizioni": "{n} episodes have HTML descriptions: they become plain text (YouTube refuses HTML) and the notes become Markdown."
+    }
   }
 }

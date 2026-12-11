@@ -190,6 +190,13 @@ function audioSources(e: NostrEvent): [string, string][] {
   return out
 }
 
+/** The size the episode declares for a source (NostrPad writes it at import), or `null`. */
+function declaredSize(e: NostrEvent, url: string): number | null {
+  const t = e.tags.find((x) => x[0] === 'audio' && absoluteUrl(x[1]) === url)
+  const n = Number(t?.[3])
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
 const isExplicit = (e: NostrEvent): boolean => tagValues(e, 'content-warning').length > 0
 
 function authorName(profile: NostrEvent | null | undefined, npub: string): string {
@@ -417,7 +424,7 @@ function item(
   const image = absoluteUrl(firstTag(e, 'image'))
   const sources = audioSources(e)
   const [url, mime] = sources[0] as [string, string]
-  const length = lengths.get(url) ?? null
+  const length = lengths.get(url) ?? declaredSize(e, url)
   const servedUrl = op3 ? op3Url(url) : url
   const nevent = neventEncode({ id: e.id, relays: [...relayHints], author: pubkey, kind: e.kind })
 

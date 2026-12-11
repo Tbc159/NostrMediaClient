@@ -76,6 +76,8 @@ export interface AvvisoImport {
   testo: string
   /** The episode it refers to, by title, when it refers to one. */
   episodio?: string
+  /** The values in the text, for an interface that words it in another language. */
+  dati?: Record<string, string | number>
 }
 
 /** A Podcasting 2.0 element this import does not carry, with how much of the feed uses it. */
@@ -326,11 +328,13 @@ export async function leggiFeedEsterno(xml: string, urlSorgente?: string): Promi
       podcastGuid = await podcastGuidPerUrl(base)
       avvisi.push({
         codice: 'guid-calcolato',
+        dati: { guid: podcastGuid },
         testo: `Il feed non dichiara un podcast:guid: vale quello calcolato dal suo indirizzo (${podcastGuid}), ed è quello che verrà ereditato.`,
       })
       if (self && urlSorgente && self.replace(/\/+$/, '') !== urlSorgente.replace(/\/+$/, '')) {
         avvisi.push({
           codice: 'identita-ambigua',
+          dati: { self, source: urlSorgente },
           testo: `Il feed dice di stare a ${self}, ma è stato scaricato da ${urlSorgente}: l’identità è calcolata dal primo, che è quello che le directory conoscono.`,
         })
       }
@@ -468,6 +472,7 @@ export async function leggiFeedEsterno(xml: string, urlSorgente?: string): Promi
   if (conHtml > 0) {
     avvisi.push({
       codice: 'html-descrizioni',
+      dati: { n: conHtml },
       testo:
         conHtml === 1
           ? 'Un episodio ha la descrizione in HTML: diventa testo semplice (YouTube rifiuta l’HTML) e le note passano in Markdown.'

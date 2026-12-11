@@ -24,7 +24,7 @@ import type { EventTemplate, NostrEvent } from '../kinds/types.js'
  */
 
 export interface FileSostitutivi {
-  audio?: { url: string; mime?: string }
+  audio?: { url: string; mime?: string; size?: number }
   immagine?: string
   /** The new file's length in seconds, when the browser could read it. */
   durata?: number

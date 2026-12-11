@@ -1114,5 +1114,109 @@
       "description": "la descrizione",
       "audio": "un file audio su Blossom"
     }
+  },
+  "import": {
+    "read": {
+      "title": "1 · Il tuo feed attuale",
+      "subtitle": "Porta qui un podcast pubblicato su Spotify, Anchor o un altro host, conservando episodi, identità e ascoltatori.",
+      "url": "Indirizzo del feed RSS attuale",
+      "urlInfo": "Su Spotify for Creators: Impostazioni → Distribuzione → feed RSS.",
+      "go": "Leggi il feed",
+      "paste": "Incolla o carica il file",
+      "xml": "Contenuto del feed (XML)",
+      "readPasted": "Leggi il testo incollato",
+      "orFile": "oppure un file"
+    },
+    "locked": {
+      "title": "Questo feed è protetto contro l’importazione.",
+      "text": "Il vecchio host lo ha bloccato con il tag podcast:locked, proprio per impedire che lo show venga copiato altrove senza il permesso del proprietario. Sbloccalo dal pannello del vecchio host e rileggilo.",
+      "owner": "Proprietario dichiarato: {owner}"
+    },
+    "key": {
+      "oneEach": "Questa identità ha già il podcast «{title}»: un podcast per chiave, quindi quello importato avrà una chiave dedicata.",
+      "resume": "Su questa chiave c’è già «{title}», ed è lo stesso show (stesso podcast:guid): l’import riprende da dove si era fermato. La scheda resta com’è; si pubblicano solo gli episodi che mancano.",
+      "hasPodcast": "Questa identità ha già il podcast «{title}»: quello importato avrà una chiave sua.",
+      "native": "{n} episodi già pubblicati su questa chiave entreranno nel feed di «{title}». Se non c’entrano, importa su una chiave dedicata."
+    },
+    "show": {
+      "identity": "Identità ereditata: {guid}",
+      "computed": "(calcolata dall’indirizzo del vecchio feed, come la conosce Podcast Index)",
+      "unchanged": "La scheda su questa chiave resta com’è: per cambiarla usa la scheda Show.",
+      "plainText": "Già trasformata in testo semplice: YouTube rifiuta l’HTML.",
+      "cover": "Copertina (URL)"
+    },
+    "notCarried": "Questi elementi del vecchio feed non verranno riportati:",
+    "where": {
+      "show": "nello show",
+      "episodes": "in {n} episodi"
+    },
+    "value": {
+      "hint": "Così Fountain e le altre app sanno a chi mandare i sat. Togli chi non deve più riceverli: spesso è il vecchio host, marcato come «compenso».",
+      "include": "Includi {name}",
+      "share": "quota {n}",
+      "fee": "compenso",
+      "none": "Senza destinatari lo show non riceverà più boost."
+    },
+    "already": {
+      "title": "Dove è già distribuito",
+      "hint": "Incolla il link dello show sulle piattaforme dove c’è già: lì seguirà il redirect dal vecchio host, e la scheda Distribuzione ti ricorderà di non inviarlo di nuovo."
+    },
+    "episodes": {
+      "title": "4 · Episodi e file",
+      "subtitle": "I file si copiano su Blossom. Quello che non si riesce a copiare resta per ora al vecchio indirizzo: l’episodio si ascolta, e il file lo sostituisci dopo da Episodi.",
+      "weight": "Da copiare in questo lotto: {size} (limite di sicurezza {limit} per importazione).",
+      "noWeight": "{n} episodi non dichiarano il peso e non sono contati.",
+      "overLimit": "Il lotto supera il limite di sicurezza. Copia adesso i più recenti che ci stanno e il resto dopo: rilanciando l’import, gli episodi già pubblicati vengono saltati.",
+      "fit": "Seleziona i più recenti nel limite",
+      "include": "Importa {title}",
+      "noAudio": "senza audio",
+      "attachAudio": "Allega l’audio",
+      "useOriginal": "Pubblica con l’indirizzo originale",
+      "leftOriginal": "Alcuni file sono rimasti sul vecchio host: gli episodi si ascoltano, ma dipendono ancora da lui. Scaricali dal suo pannello e sostituiscili in"
+    },
+    "state": {
+      "in-attesa": "in attesa",
+      "gia-presente": "già presente",
+      "in-corso": "in corso…",
+      "in-attesa-file": "in attesa del file, non pubblicato",
+      "pubblicato": "pubblicato",
+      "saltato": "saltato",
+      "errore": "errore"
+    },
+    "publish": {
+      "title": "5 · Pubblica",
+      "signatures": "Con un’estensione la firma ti verrà chiesta più volte: una per la scheda, una per ogni episodio, e una per ogni file copiato su Blossom.",
+      "card": "1. Pubblica la scheda",
+      "episodes": "2. Importa {n} episodi",
+      "then": "Poi: pubblica il feed e confrontalo, e sposta le piattaforme (Distribuzione). Vai a"
+    },
+    "noDate": "senza data",
+    "alreadyHere": "Già su questa chiave: saltato.",
+    "keptOriginal": "{name} resta all’indirizzo originale ({why}): sostituiscilo da Episodi quando hai il file.",
+    "steps": {
+      "download": "Scarico {name}…",
+      "mirror": "Copio {name} su {server}…"
+    },
+    "signs": {
+      "feed": "ha già un indirizzo del feed ({url})",
+      "link": "ha un link a {name}"
+    },
+    "errors": {
+      "cors": "Il browser non può leggere questo feed: il suo server non lo permette da un’altra pagina (CORS). Apri l’indirizzo in una scheda, salva il file .xml e caricalo qui, oppure incollane il contenuto.",
+      "status": "Il server del feed ha risposto {status}.",
+      "chooseKey": "Scegli prima su quale chiave vive il podcast.",
+      "sameShow": "La scheda su questa chiave è già quella di questo show: si importano solo gli episodi che mancano.",
+      "protected": "Questa chiave ha già una scheda podcast: importa su una chiave dedicata. Un podcast per chiave.",
+      "overLimit": "Il lotto supera il limite di sicurezza: scegli meno episodi."
+    },
+    "warnings": {
+      "guid-calcolato": "Il feed non dichiara un podcast:guid: vale quello calcolato dal suo indirizzo ({guid}), ed è quello che verrà ereditato.",
+      "identita-ambigua": "Il feed dice di stare a {self}, ma è stato scaricato da {source}: l’identità è calcolata dal primo, quello che le directory conoscono.",
+      "senza-identita": "Il feed non dichiara un podcast:guid e non si sa da quale indirizzo venga: indica l’URL del feed per ereditare l’identità dello show.",
+      "email-vuota": "Il feed non dichiara un’email del proprietario: Spotify, Amazon e YouTube la usano per verificare che il podcast sia tuo. Aggiungila nella scheda.",
+      "senza-guid": "«{episode}» non ha un GUID: le app lo riconoscono dall’indirizzo dell’audio, che diventa il suo GUID. Così il file si può copiare su Blossom senza che sembri un episodio nuovo.",
+      "senza-audio": "«{episode}» non ha un audio (enclosure): non può diventare un episodio e verrà saltato.",
+      "html-descrizioni": "{n} episodi hanno descrizioni in HTML: diventano testo semplice (YouTube rifiuta l’HTML) e le note passano in Markdown."
+    }
   }
 }

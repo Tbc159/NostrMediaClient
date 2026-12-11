@@ -162,3 +162,22 @@ describe('changing the feed address in the card', () => {
     )
   })
 })
+
+describe('the audio size saved in the episode', () => {
+  it('is written after the MIME type, read back, and used by the feed', async () => {
+    const { podcastEpisodeDefinition } = await import('../src/kinds/definitions/podcast.js')
+    const t = podcastEpisodeDefinition.build(
+      {
+        title: 'Sized',
+        description: 'd',
+        audio: [{ url: 'https://old.host/a.mp3', mime: 'audio/mpeg', size: 12345 }],
+      },
+      { pubkey: PK, now: 1_800_000_000 },
+    )
+    expect(t.tags).toContainEqual(['audio', 'https://old.host/a.mp3', 'audio/mpeg', '12345'])
+    const e: NostrEvent = { ...t, id: 'e'.repeat(64), pubkey: PK, sig: '0'.repeat(128) }
+    expect(podcastEpisodeDefinition.parse(e).audio[0]?.size).toBe(12345)
+    const built = await build([e])
+    expect(built.xml).toContain('length="12345"')
+  })
+})
