@@ -971,5 +971,39 @@
       "addInfo": "La npub del podcast, o la sua chiave esadecimale.",
       "confirm": "Conferma sulla mia chiave"
     }
+  },
+  "episodes": {
+    "loading": "Leggo dai relay…",
+    "none": "Ancora nessun episodio su questa chiave.",
+    "count": "{n} episodi",
+    "replaceInfo": "«Sostituisci» carica il file su Blossom e ripubblica l’episodio con lo stesso GUID e la stessa data: per le app resta lo stesso episodio. YouTube non aggiorna l’audio di un episodio già importato, e alcune app tengono in cache il file vecchio. Per la versione precedente parte una richiesta di cancellazione (NIP-09).",
+    "audioOn": "audio su {host}",
+    "stillOn": "ancora su {hosts}: sostituiscilo quando hai il file",
+    "replaceAudio": "Sostituisci l’audio",
+    "replaceImage": "Sostituisci l’immagine",
+    "addImage": "Aggiungi un’immagine",
+    "needSigner": "Serve un’identità che possa firmare.",
+    "sameEpisode": "Il file dura {file}, l’episodio {episode}. È davvero lo stesso episodio?",
+    "uploading": "Carico {name} su Blossom…",
+    "signing": "Firmo «{title}»…",
+    "publishing": "Pubblico «{title}»…",
+    "noRelay": "Nessun relay l’ha accettato.",
+    "audioReplaced": "Audio sostituito: il feed mostra lo stesso episodio con il file nuovo dopo la ripubblicazione.",
+    "imageReplaced": "Immagine sostituita: il feed la mostra dopo la ripubblicazione.",
+    "deletionFailed": "La richiesta di cancellazione della versione vecchia non è partita ({why}): qualche client Nostr potrebbe mostrarle entrambe.",
+    "drafts": "Bozze",
+    "draftsHint": "Salvate in questo browser. I file sono già su Blossom.",
+    "untitled": "Senza titolo",
+    "draftLine": "{n} file su Blossom · aggiornata {when}",
+    "forKey": "per {key}…",
+    "resume": "Continua",
+    "delete": "Elimina",
+    "new": "Nuovo episodio",
+    "updateFeed": {
+      "title": "Aggiorno il feed adesso?",
+      "text": "Le app di podcast vedranno l’episodio solo dopo che il feed viene ripubblicato. Serve una firma in più.",
+      "go": "Ricostruisci e pubblica il feed",
+      "later": "Più tardi"
+    }
   }
 }

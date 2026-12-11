@@ -971,5 +971,39 @@
       "addInfo": "The podcast's npub, or its hex key.",
       "confirm": "Confirm on my key"
     }
+  },
+  "episodes": {
+    "loading": "Reading from the relays…",
+    "none": "No episodes on this key yet.",
+    "count": "{n} episodes",
+    "replaceInfo": "«Replace» uploads the file to Blossom and publishes the episode again with the same GUID and date: for the apps it stays the same episode. YouTube does not update the audio of an episode it already imported, and some apps cache the old file. A deletion request (NIP-09) goes out for the previous version.",
+    "audioOn": "audio on {host}",
+    "stillOn": "still on {hosts}: replace it when you have the file",
+    "replaceAudio": "Replace the audio",
+    "replaceImage": "Replace the image",
+    "addImage": "Add an image",
+    "needSigner": "An identity that can sign is needed.",
+    "sameEpisode": "The file lasts {file}, the episode {episode}. Is it really the same episode?",
+    "uploading": "Uploading {name} to Blossom…",
+    "signing": "Signing «{title}»…",
+    "publishing": "Publishing «{title}»…",
+    "noRelay": "No relay accepted it.",
+    "audioReplaced": "Audio replaced: the feed shows the same episode with the new file once republished.",
+    "imageReplaced": "Image replaced: the feed shows it once republished.",
+    "deletionFailed": "The deletion request for the old version did not go out ({why}): some Nostr clients may show both.",
+    "drafts": "Drafts",
+    "draftsHint": "Saved in this browser. The files are already on Blossom.",
+    "untitled": "Untitled",
+    "draftLine": "{n} files on Blossom · updated {when}",
+    "forKey": "for {key}…",
+    "resume": "Continue",
+    "delete": "Delete",
+    "new": "New episode",
+    "updateFeed": {
+      "title": "Update the feed now?",
+      "text": "Podcast apps will see the episode only after the feed is republished. It takes one more signature.",
+      "go": "Rebuild and publish the feed",
+      "later": "Later"
+    }
   }
 }

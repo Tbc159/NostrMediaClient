@@ -20,6 +20,7 @@ import {
  * with a new file — no duplicate, no change of date or order.
  */
 
+const { t } = useI18n()
 const identita = useIdentity()
 const blossom = useBlossom()
 const invio = usePublish()
@@ -73,7 +74,7 @@ const righe = computed<Riga[]>(() =>
 )
 
 const quando = (secondi: number): string =>
-  new Date(secondi * 1000).toLocaleDateString('it-IT', { dateStyle: 'medium' })
+  new Date(secondi * 1000).toLocaleDateString(linguaDate(), { dateStyle: 'medium' })
 
 const stato = ref<Record<string, { tono: 'info' | 'successo' | 'pericolo'; testo: string }>>({})
 const inCorso = ref<string | null>(null)
@@ -88,7 +89,7 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
     stato.value = { ...stato.value, [id]: { tono, testo } }
   }
   if (!identita.puoFirmare) {
-    scrivi('pericolo', identita.motivoNonFirmabile ?? 'Serve un’identità che possa firmare.')
+    scrivi('pericolo', identita.motivoNonFirmabile ?? t('episodes.needSigner'))
     return
   }
   if (blossom.motivoNonCaricabile.value) {
@@ -100,7 +101,9 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
   let nuovaDurata: number | undefined
   if (tipo === 'audio') {
     // The only check that it is the same episode: about the same length.
-    const prova = await stessoEpisodio(file, riga.durata)
+    const prova = await stessoEpisodio(file, riga.durata, (f, e) =>
+      t('episodes.sameEpisode', { file: f, episode: e }),
+    )
     if (!prova.ok) return
     nuovaDurata = prova.durata
   }
@@ -109,7 +112,7 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
   try {
     const prima = await blossom.chiedi(file.size, mime)
     if (prima.esito === 'rifiutato') throw new Error(prima.motivo)
-    scrivi('info', `Carico ${file.name} su Blossom…`)
+    scrivi('info', t('episodes.uploading', { name: file.name }))
     const { descrittore } = await blossom.carica(file, { mime, nome: file.name })
     const template = sostituisciFileEpisodio(
       riga.evento,
@@ -118,14 +121,14 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
         : { immagine: descrittore.url },
       Math.floor(Date.now() / 1000),
     )
-    scrivi('info', `Firmo «${riga.titolo}»…`)
+    scrivi('info', t('episodes.signing', { title: riga.titolo }))
     const firmato = await identita.firma(template)
-    scrivi('info', `Pubblico «${riga.titolo}»…`)
+    scrivi('info', t('episodes.publishing', { title: riga.titolo }))
     if (!(await invio.pubblica(firmato))) {
-      throw new Error(invio.errore.value ?? 'Nessun relay l’ha accettato.')
+      throw new Error(invio.errore.value ?? t('episodes.noRelay'))
     }
     propri.anteponi(firmato)
-    const fatto = `${tipo === 'audio' ? 'Audio' : 'Immagine'} sostituito: il feed mostra lo stesso episodio con il file nuovo entro qualche minuto.`
+    const fatto = t(tipo === 'audio' ? 'episodes.audioReplaced' : 'episodes.imageReplaced')
     let esito: { tono: 'successo' | 'info'; testo: string } = { tono: 'successo', testo: fatto }
 
     // The old version, asked to go: without it a Nostr client that reads the
@@ -139,12 +142,12 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
       try {
         const richiesta = await identita.firma(cancellazione)
         if (!(await invio.pubblica(richiesta))) {
-          throw new Error(invio.errore.value ?? 'Nessun relay l’ha accettata.')
+          throw new Error(invio.errore.value ?? t('episodes.noRelay'))
         }
       } catch (e) {
         esito = {
           tono: 'info',
-          testo: `${fatto} La richiesta di cancellazione della versione vecchia non è partita (${e instanceof Error ? e.message : String(e)}): qualche client Nostr potrebbe mostrarle entrambe.`,
+          testo: `${fatto} ${t('episodes.deletionFailed', { why: e instanceof Error ? e.message : String(e) })}`,
         }
       }
     }
@@ -158,48 +161,43 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
 </script>
 
 <template>
-  <BaseCard
-    v-if="identita.pubkey"
-    title="Episodi pubblicati"
-    subtitle="Gli episodi di questa chiave e dove stanno i loro file."
-  >
-    <p v-if="propri.caricamento.value && !righe.length" class="text-sm">Leggo dai relay…</p>
-    <p v-else-if="!righe.length" class="text-sm text-[var(--testo-tenue)]">
-      Nessun episodio su questa chiave.
+  <div v-if="identita.pubkey" class="flex flex-col gap-3">
+    <p v-if="propri.caricamento.value && !righe.length" class="text-sm">
+      {{ t('episodes.loading') }}
     </p>
+    <BaseCard v-else-if="!righe.length">
+      <p class="text-[var(--testo-tenue)]">{{ t('episodes.none') }}</p>
+    </BaseCard>
     <template v-else>
-      <p class="mb-3 text-xs text-[var(--testo-tenue)]">
-        «Sostituisci» carica il file su Blossom e ripubblica l’episodio con lo stesso GUID e la
-        stessa data: per le app resta lo stesso episodio. YouTube però non aggiorna l’audio di un
-        episodio già importato, e alcune app tengono in cache il file vecchio. Per la versione
-        precedente parte una richiesta di cancellazione (NIP-09): i relay che la rispettano la
-        tolgono, e il feed mostra comunque solo la più recente.
+      <p class="text-sm text-[var(--testo-tenue)]">
+        {{ t('episodes.count', { n: righe.length }) }}
+        <BaseInfoTip :text="t('episodes.replaceInfo')" />
       </p>
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="r in righe"
-          :key="r.evento.id"
-          class="superficie flex flex-col gap-2 rounded-md border px-3 py-2 text-sm"
-        >
-          <div class="flex flex-wrap items-center gap-2">
-            <strong class="min-w-0 flex-1">{{ r.titolo }}</strong>
-            <BaseBadge v-if="r.altrove.length" tono="avviso">
-              dipende ancora da {{ r.altrove.join(', ') }}
-            </BaseBadge>
-            <BaseBadge v-else tono="successo">su Blossom</BaseBadge>
+      <ul class="flex flex-col gap-3">
+        <li v-for="r in righe" :key="r.evento.id" class="item">
+          <span class="bub"><AppIcon name="mic" /></span>
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <strong>{{ r.titolo }}</strong>
+            <span class="text-sm text-[var(--testo-tenue)]">
+              {{ quando(r.data) }}
+              <template v-if="r.durata">· {{ formatoDurata(r.durata) }}</template>
+              <template v-if="r.audio">
+                · {{ t('episodes.audioOn', { host: host(r.audio) }) }}
+              </template>
+            </span>
+            <span v-if="r.altrove.length">
+              <BaseBadge tono="avviso">
+                {{ t('episodes.stillOn', { hosts: r.altrove.join(', ') }) }}
+              </BaseBadge>
+            </span>
+            <BaseAlert v-if="stato[r.evento.id]" :tono="stato[r.evento.id]!.tono">
+              {{ stato[r.evento.id]!.testo }}
+            </BaseAlert>
           </div>
-          <span class="text-xs text-[var(--testo-tenue)]">
-            {{ quando(r.data) }}
-            <template v-if="r.durata">· {{ formatoDurata(r.durata) }}</template>
-            <template v-if="r.audio">· audio su {{ host(r.audio) }}</template>
-            <template v-if="r.immagine">· immagine su {{ host(r.immagine) }}</template>
-          </span>
-          <div class="flex flex-wrap gap-2">
-            <label
-              class="cursor-pointer rounded-md border px-2 py-1 text-xs"
-              :class="inCorso && 'pointer-events-none opacity-60'"
-            >
-              Sostituisci l’audio
+          <div class="flex flex-col items-end gap-2">
+            <BaseBadge v-if="!r.altrove.length" tono="successo">Blossom</BaseBadge>
+            <label class="filebtn" :class="inCorso && 'pointer-events-none opacity-60'">
+              {{ t('episodes.replaceAudio') }}
               <input
                 type="file"
                 accept="audio/*"
@@ -208,11 +206,8 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
                 @change="sostituisci(r, 'audio', $event)"
               />
             </label>
-            <label
-              class="cursor-pointer rounded-md border px-2 py-1 text-xs"
-              :class="inCorso && 'pointer-events-none opacity-60'"
-            >
-              {{ r.immagine ? 'Sostituisci l’immagine' : 'Aggiungi un’immagine' }}
+            <label class="filebtn" :class="inCorso && 'pointer-events-none opacity-60'">
+              {{ r.immagine ? t('episodes.replaceImage') : t('episodes.addImage') }}
               <input
                 type="file"
                 accept="image/*"
@@ -222,11 +217,43 @@ async function sostituisci(riga: Riga, tipo: 'audio' | 'immagine', evento: Event
               />
             </label>
           </div>
-          <BaseAlert v-if="stato[r.evento.id]" :tono="stato[r.evento.id]!.tono">
-            {{ stato[r.evento.id]!.testo }}
-          </BaseAlert>
         </li>
       </ul>
     </template>
-  </BaseCard>
+  </div>
 </template>
+
+<style scoped>
+.item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+  box-shadow: var(--ombra);
+}
+.bub {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--accento-tenue);
+  color: var(--accento-forte);
+}
+.filebtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--bordo);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+</style>

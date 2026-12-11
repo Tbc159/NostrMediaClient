@@ -12,6 +12,7 @@ import { useProfiloProprio } from '~/stores/profiloProprio'
  * import will not carry is shown before the first signature.
  */
 
+const { t } = useI18n()
 const imp = useImportPodcast()
 const identita = useIdentity()
 const profilo = useProfiloProprio()
@@ -126,7 +127,15 @@ async function allegaFile(
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  if (tipo === 'audio' && !(await stessoEpisodio(file, e.durata)).ok) return
+  if (
+    tipo === 'audio' &&
+    !(
+      await stessoEpisodio(file, e.durata, (f, d) =>
+        t('episodes.sameEpisode', { file: f, episode: d }),
+      )
+    ).ok
+  )
+    return
   await imp.allega(e, tipo, file)
 }
 

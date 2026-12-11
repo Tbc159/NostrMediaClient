@@ -28,6 +28,9 @@ export function formatoDurata(secondi: number): string {
 export async function stessoEpisodio(
   file: File,
   attesa: number | undefined,
+  /** The question, in the interface's language: the file's length, then the episode's. */
+  domanda: (delFile: string, dellEpisodio: string) => string = (f, e) =>
+    `The file lasts ${f}, the episode ${e}. Is it really the same episode?`,
 ): Promise<{
   ok: boolean
   durata?: number
@@ -36,8 +39,6 @@ export async function stessoEpisodio(
   if (!durata || !attesa || Math.abs(durata - attesa) / attesa <= 0.1) {
     return { ok: true, ...(durata ? { durata } : {}) }
   }
-  const ok = window.confirm(
-    `Il file dura ${formatoDurata(durata)}, l’episodio ${formatoDurata(attesa)}. È davvero lo stesso episodio?`,
-  )
+  const ok = window.confirm(domanda(formatoDurata(durata), formatoDurata(attesa)))
   return { ok, durata }
 }
