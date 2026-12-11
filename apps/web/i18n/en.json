@@ -429,5 +429,148 @@
     "title": "Process audio",
     "lead": "Prepare a recording before publishing it: remove dead pauses, even out the voices, listen again. The file stays here.",
     "soon": "Audio processing needs the external service, which is not available yet. To publish now, process the file with your own audio editor and upload it."
+  },
+  "settings": {
+    "prefs": {
+      "title": "Language and theme",
+      "system": "Theme: like the system",
+      "light": "Theme: light",
+      "dark": "Theme: dark",
+      "hint": "The first time, the language follows your browser."
+    },
+    "identity": {
+      "title": "Identity",
+      "mode": "Mode",
+      "canPublish": "You can publish signed events with this identity.",
+      "keyPassword": "Key password",
+      "unlock": "Unlock",
+      "lock": "Lock the key",
+      "add": "Add another identity",
+      "signOut": "Sign out",
+      "saved": "Identities saved in this browser",
+      "inUse": "in use",
+      "use": "Use",
+      "forget": "Forget",
+      "oneAtATime": "One key is open at a time: switching identity closes the previous one, and a key saved here asks for its password again.",
+      "signOutLocal": "«Sign out» deletes the encrypted key from this browser. Make sure you have a copy of your nsec elsewhere: without it the identity is lost for ever.",
+      "forgetLocal": "This identity’s encrypted key is deleted from this browser. Without a copy of its nsec it is lost for ever. Go on?",
+      "forgetOther": "This identity disappears from this browser’s list. Go on?",
+      "modes": {
+        "nip07": "Browser extension (NIP-07)",
+        "locale": "Private key saved in this browser",
+        "readonly": "Read only"
+      }
+    },
+    "strategy": {
+      "title": "How to publish",
+      "sub": "With several write relays there is a trade-off, and no single answer.",
+      "sequenziale": {
+        "title": "One at a time until one accepts (recommended)",
+        "text": "Tries the relays in the order you wrote them and stops at the first that takes the event. One connection at a time, so it does not hit the relays’ per-IP limits; the event ends up on one relay. Profile, lists, articles, podcast card and episodes always go everywhere, because whoever looks for them reads from their own relay."
+      },
+      "tutti": {
+        "title": "Send to every write relay",
+        "text": "Sends to all relays in parallel. The event is easier to find, but opening many connections at once is also the easiest way to see some fail."
+      }
+    },
+    "clients": {
+      "title": "Open your posts with",
+      "sub": "NostrPad manages your content; to see it as the rest of the network does, a reading client is needed.",
+      "now": "Every post has an «Open» button. Which client opens depends on how you are using NostrPad now:",
+      "desktop": "From a computer",
+      "app": "From a phone",
+      "desktopInfo": "Used with a fine pointer: a browser tab opens.",
+      "appInfo": "Used on touch screens without hover: an installed app makes sense here.",
+      "invalidTemplate": "invalid template",
+      "addOther": "Add another client",
+      "name": "Name",
+      "template": "Address template",
+      "templateInfo": "Put {pointer} where the event’s identifier goes. https:// and nostr: are allowed.",
+      "remove": "Remove"
+    },
+    "op3": {
+      "title": "Download measurement (OP3)",
+      "toggle": "Count downloads with OP3",
+      "explain": "When on, the next feed you publish puts the OP3 prefix in front of every audio address (https://op3.dev/e/…). Each player passes through OP3, which counts the download and sends it on to your file. Episode GUIDs do not change.",
+      "note": "Off by default. Statistics are read on op3.dev: NostrPad does not show them yet. Turning it off takes effect at the next feed publication."
+    },
+    "services": {
+      "title": "External services",
+      "explain": "Media processing and the automatic copy of files that browsers cannot read (CORS). Not available yet: until then those steps are done by hand.",
+      "code": "Authentication code",
+      "ifYouHave": "if you have one"
+    },
+    "advanced": {
+      "title": "Advanced: endpoints for this browser",
+      "sub": "They replace this installation’s defaults (.env), in this browser only. Relays and Blossom servers can also be published on your account, in the card above.",
+      "invalid": "The current configuration is not valid, and NostrPad can neither read nor publish until it is fixed: {reason}",
+      "yours": "set by you",
+      "fromEnv": "from .env",
+      "saved": "Endpoints updated. They apply at once.",
+      "save": "Save the endpoints",
+      "reset": "Back to the .env values",
+      "check": "Check the endpoints",
+      "fields": {
+        "NUXT_PUBLIC_DEFAULT_READ_RELAYS": {
+          "label": "Read relays",
+          "info": "Feeds, calendar, articles and media come from here."
+        },
+        "NUXT_PUBLIC_DEFAULT_WRITE_RELAYS": {
+          "label": "Write relays",
+          "info": "Where publishing goes, tried in the order written: the first is the first attempt."
+        },
+        "NUXT_PUBLIC_INDEXER_RELAYS": {
+          "label": "Indexer relays",
+          "info": "Used to find other people’s profiles and relay lists (outbox model)."
+        },
+        "NUXT_PUBLIC_DRAFT_RELAY": {
+          "label": "Relay for drafts",
+          "info": "Just one, and private. Drafts arrive encrypted (NIP-37), unreadable to whoever runs it — but the relay still sees when and how much you write. Left empty, only the drafts in this browser remain: there is no fallback to a public relay."
+        },
+        "NUXT_PUBLIC_DEFAULT_BLOSSOM_SERVERS": {
+          "label": "Blossom servers",
+          "info": "For media. The first is the primary, the others receive a copy. They must send CORS headers on the actual response, not only on the preflight."
+        }
+      }
+    }
+  },
+  "lists": {
+    "cardTitle": "Relays and Blossom servers on your account",
+    "cardSub": "Your key’s public lists. Every Nostr client reads them, and NostrPad takes them back in every browser where you sign in with this key.",
+    "title": {
+      "relay": "Relays · kind 10002 (NIP-65)",
+      "blossom": "Blossom servers · kind 10063 (BUD-03)"
+    },
+    "readWrite": "read and write",
+    "readOnly": "read only",
+    "writeOnly": "write only",
+    "looking": "Looking for the list your key published…",
+    "missing": {
+      "relay": "Your key has no relay list yet. Until it has one, other clients and podcast feeds do not know where to find your events.",
+      "blossom": "Your key has no Blossom server list yet: other clients do not know where to upload your files, nor where to find them again."
+    },
+    "aligned": "in step",
+    "sameAs": "The same as the one you published on {date}.",
+    "different": "different",
+    "differentFrom": {
+      "relay": "Here you use different relays from the list you published on {date}, which are:",
+      "blossom": "Here you use different servers from the list you published on {date}, which are:"
+    },
+    "publishHere": {
+      "relay": "Publish this browser’s relays…",
+      "blossom": "Publish this browser’s servers…"
+    },
+    "usePublished": "Use the published ones",
+    "willPublish": "This will be published, signed by your key:",
+    "primary": "primary",
+    "mirror": "copy",
+    "staysHere": "These stay in this browser only, because they cannot be reached from outside:",
+    "usedBy": {
+      "relay": "Every Nostr client of yours uses this list, not just NostrPad: publishing it changes where they read and write for you.",
+      "blossom": "Other clients use this list to upload your files and to find them again if a server disappears."
+    },
+    "nothing": "Nothing to publish: no address here can be reached from outside.",
+    "confirm": "Confirm and publish",
+    "reread": "Read again from the relays"
   }
 }

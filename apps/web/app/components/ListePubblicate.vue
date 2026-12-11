@@ -12,19 +12,21 @@ import { useSincronizzazione, type QualeLista } from '~/stores/sincronizzazione'
  * here because nobody else could reach it — and only then signs.
  */
 
+const { t } = useI18n()
 const sinc = useSincronizzazione()
 const identita = useIdentity()
 
 const liste: QualeLista[] = ['relay', 'blossom']
-const titoli: Record<QualeLista, string> = {
-  relay: 'Relay — kind 10002 (NIP-65)',
-  blossom: 'Server Blossom — kind 10063 (BUD-03)',
-}
+const titolo = (q: QualeLista): string => t(`lists.title.${q}`)
 
 const daConfermare = ref<QualeLista | null>(null)
 
 const uso = (v: VoceRelay): string =>
-  v.lettura && v.scrittura ? 'lettura e scrittura' : v.lettura ? 'solo lettura' : 'solo scrittura'
+  v.lettura && v.scrittura
+    ? t('lists.readWrite')
+    : v.lettura
+      ? t('lists.readOnly')
+      : t('lists.writeOnly')
 
 const daPubblicare = computed(() => sinc.locali?.liste ?? { relay: [], blossom: [] })
 
@@ -50,41 +52,28 @@ function prendi(quale: QualeLista): void {
 </script>
 
 <template>
-  <BaseCard
-    title="Relay e server Blossom sul tuo account"
-    subtitle="Le liste pubbliche della tua chiave. Le legge ogni client Nostr, e NMC le riprende in ogni browser in cui entri con questa chiave."
-  >
+  <BaseCard :title="t('lists.cardTitle')" :subtitle="t('lists.cardSub')">
     <div class="flex flex-col gap-6 text-sm">
       <section v-for="q in liste" :key="q" class="flex flex-col gap-2">
-        <p class="font-medium">{{ titoli[q] }}</p>
+        <p class="font-semibold">{{ titolo(q) }}</p>
 
         <p
           v-if="sinc.stato[q] === 'in-lettura' || sinc.stato[q] === 'da-leggere'"
           class="text-[var(--testo-tenue)]"
         >
-          Cerco la lista pubblicata dalla tua chiave…
+          {{ t('lists.looking') }}
         </p>
         <p v-else-if="sinc.stato[q] === 'assente'">
-          <template v-if="q === 'relay'">
-            La tua chiave non ha ancora una lista di relay. Finché manca, gli altri client e il
-            servizio del feed non sanno dove cercare i tuoi eventi.
-          </template>
-          <template v-else>
-            La tua chiave non ha ancora una lista di server Blossom: gli altri client non sanno dove
-            caricare i tuoi file, né dove ritrovarli.
-          </template>
+          {{ t(`lists.missing.${q}`) }}
         </p>
         <p v-else-if="sinc.stato[q] === 'allineata'" class="flex flex-wrap items-center gap-2">
-          <BaseBadge tono="successo">allineata</BaseBadge>
-          <span>Uguale a quella che hai pubblicato il {{ sinc.firmataIl[q] }}.</span>
+          <BaseBadge tono="successo">{{ t('lists.aligned') }}</BaseBadge>
+          <span>{{ t('lists.sameAs', { date: sinc.firmataIl[q] ?? '' }) }}</span>
         </p>
         <template v-else>
           <p class="flex flex-wrap items-center gap-2">
-            <BaseBadge tono="avviso">diversa</BaseBadge>
-            <span>
-              Qui usi {{ q === 'relay' ? 'relay diversi' : 'server diversi' }} da quelli della lista
-              che hai pubblicato il {{ sinc.firmataIl[q] }}, che sono:
-            </span>
+            <BaseBadge tono="avviso">{{ t('lists.different') }}</BaseBadge>
+            <span>{{ t(`lists.differentFrom.${q}`, { date: sinc.firmataIl[q] ?? '' }) }}</span>
           </p>
           <ul class="ml-4 list-disc font-mono text-xs">
             <template v-if="q === 'relay'">
@@ -106,7 +95,7 @@ function prendi(quale: QualeLista): void {
           class="flex flex-wrap gap-2"
         >
           <BaseButton size="sm" @click="daConfermare = q">
-            {{ q === 'relay' ? 'Pubblica i relay di qui…' : 'Pubblica i server di qui…' }}
+            {{ t(`lists.publishHere.${q}`) }}
           </BaseButton>
           <BaseButton
             v-if="sinc.stato[q] === 'diversa'"
@@ -114,40 +103,36 @@ function prendi(quale: QualeLista): void {
             variant="fantasma"
             @click="prendi(q)"
           >
-            Usa quelli pubblicati
+            {{ t('lists.usePublished') }}
           </BaseButton>
         </div>
 
-        <div v-if="daConfermare === q" class="superficie flex flex-col gap-3 rounded-md border p-3">
+        <div
+          v-if="daConfermare === q"
+          class="superficie flex flex-col gap-3 rounded-2xl border p-3"
+        >
           <template v-if="!vuota(q)">
-            <p>Verrà pubblicato, firmato dalla tua chiave:</p>
+            <p>{{ t('lists.willPublish') }}</p>
             <ul class="ml-4 list-disc font-mono text-xs">
               <template v-if="q === 'relay'">
                 <li v-for="v in daPubblicare.relay" :key="v.url">{{ v.url }} — {{ uso(v) }}</li>
               </template>
               <template v-else>
                 <li v-for="(u, i) in daPubblicare.blossom" :key="u">
-                  {{ u }}{{ i === 0 ? ' — primario' : ' — replica' }}
+                  {{ u }} — {{ i === 0 ? t('lists.primary') : t('lists.mirror') }}
                 </li>
               </template>
             </ul>
           </template>
           <p v-if="restaQui(q).length" class="text-[var(--testo-tenue)]">
-            Restano solo in questo browser, perché da fuori non sono raggiungibili:
+            {{ t('lists.staysHere') }}
             <span class="font-mono text-xs">{{ restaQui(q).join(', ') }}</span>
           </p>
           <BaseAlert tono="avviso">
-            <template v-if="q === 'relay'">
-              Questa lista la usano tutti i tuoi client Nostr, non solo NMC: pubblicandola cambi
-              dove leggono e scrivono per te.
-            </template>
-            <template v-else>
-              Questa lista la usano gli altri client per caricare i tuoi file e per ritrovarli se un
-              server sparisce.
-            </template>
+            {{ t(`lists.usedBy.${q}`) }}
           </BaseAlert>
           <BaseAlert v-if="vuota(q)" tono="pericolo">
-            Non c’è niente da pubblicare: nessun indirizzo di qui è raggiungibile da fuori.
+            {{ t('lists.nothing') }}
           </BaseAlert>
           <BaseAlert v-else-if="!identita.puoFirmare" tono="avviso">
             {{ identita.motivoNonFirmabile }}
@@ -160,10 +145,10 @@ function prendi(quale: QualeLista): void {
               :disabled="vuota(q) || !identita.puoFirmare"
               @click="conferma(q)"
             >
-              Conferma e pubblica
+              {{ t('lists.confirm') }}
             </BaseButton>
             <BaseButton size="sm" variant="fantasma" @click="daConfermare = null">
-              Annulla
+              {{ t('picker.cancel') }}
             </BaseButton>
           </div>
         </div>
@@ -178,7 +163,7 @@ function prendi(quale: QualeLista): void {
         :loading="sinc.stato.relay === 'in-lettura'"
         @click="sinc.leggi()"
       >
-        Rileggi dai relay
+        {{ t('lists.reread') }}
       </BaseButton>
     </div>
   </BaseCard>

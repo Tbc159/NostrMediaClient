@@ -429,5 +429,148 @@
     "title": "Elabora audio",
     "lead": "Prepara una registrazione prima di pubblicarla: togli le pause morte, porta le voci allo stesso volume, riascolta. Il file resta qui.",
     "soon": "L’elaborazione audio richiede il servizio esterno, che non è ancora disponibile. Per pubblicare adesso, elabora il file con un tuo programma audio e caricalo."
+  },
+  "settings": {
+    "prefs": {
+      "title": "Lingua e tema",
+      "system": "Tema: come il sistema",
+      "light": "Tema: chiaro",
+      "dark": "Tema: scuro",
+      "hint": "La prima volta la lingua segue quella del browser."
+    },
+    "identity": {
+      "title": "Identità",
+      "mode": "Modalità",
+      "canPublish": "Puoi pubblicare eventi firmati con questa identità.",
+      "keyPassword": "Password della chiave",
+      "unlock": "Sblocca",
+      "lock": "Blocca la chiave",
+      "add": "Aggiungi un’altra identità",
+      "signOut": "Esci",
+      "saved": "Identità salvate in questo browser",
+      "inUse": "in uso",
+      "use": "Usa",
+      "forget": "Dimentica",
+      "oneAtATime": "Una sola chiave è aperta alla volta: cambiando identità, quella precedente si richiude, e una chiave salvata qui chiede di nuovo la sua password.",
+      "signOutLocal": "«Esci» cancella la chiave cifrata da questo browser. Assicurati di avere una copia della tua nsec altrove: senza, l’identità è persa per sempre.",
+      "forgetLocal": "La chiave cifrata di questa identità viene cancellata da questo browser. Senza una copia della sua nsec è persa per sempre. Procedo?",
+      "forgetOther": "Questa identità sparisce dall’elenco di questo browser. Procedo?",
+      "modes": {
+        "nip07": "Estensione del browser (NIP-07)",
+        "locale": "Chiave privata salvata in questo browser",
+        "readonly": "Sola lettura"
+      }
+    },
+    "strategy": {
+      "title": "Come pubblicare",
+      "sub": "Con più relay di scrittura c’è un compromesso, e non ha una risposta unica.",
+      "sequenziale": {
+        "title": "Uno alla volta finché uno accetta (consigliata)",
+        "text": "Prova i relay nell’ordine in cui li hai scritti e si ferma al primo che prende l’evento. Una connessione per volta, quindi non incappa nei limiti per indirizzo IP dei relay; l’evento finisce su un solo relay. Profilo, liste, articoli, scheda ed episodi del podcast vanno comunque su tutti, perché chi li cerca legge dal relay suo."
+      },
+      "tutti": {
+        "title": "Manda a tutti i relay di scrittura",
+        "text": "Invia a tutti i relay in parallelo. L’evento è più facile da trovare, ma aprire molte connessioni insieme è anche il modo più facile per vederne fallire qualcuna."
+      }
+    },
+    "clients": {
+      "title": "Apri le tue pubblicazioni con",
+      "sub": "NostrPad gestisce i tuoi contenuti; per vederli come li vede il resto della rete serve un client di lettura.",
+      "now": "Ogni pubblicazione ha un pulsante «Apri». Quale client si apre dipende da come stai usando NostrPad adesso:",
+      "desktop": "Dal computer",
+      "app": "Dal telefono",
+      "desktopInfo": "Usato con un puntatore fine: si apre una scheda del browser.",
+      "appInfo": "Usato su schermi touch senza passaggio del mouse: qui ha senso l’app installata.",
+      "invalidTemplate": "modello non valido",
+      "addOther": "Aggiungi un altro client",
+      "name": "Nome",
+      "template": "Modello dell’indirizzo",
+      "templateInfo": "Metti {pointer} dove va l’identificatore dell’evento. Sono ammessi https:// e nostr:.",
+      "remove": "Togli"
+    },
+    "op3": {
+      "title": "Misura dei download (OP3)",
+      "toggle": "Conta i download con OP3",
+      "explain": "Se attiva, il prossimo feed che pubblichi mette il prefisso OP3 davanti a ogni indirizzo audio (https://op3.dev/e/…). Ogni player passa da OP3, che conta il download e lo manda al tuo file. I GUID degli episodi non cambiano.",
+      "note": "Disattivata di partenza. Le statistiche si leggono su op3.dev: NostrPad per ora non le mostra. Disattivandola, vale dalla prossima pubblicazione del feed."
+    },
+    "services": {
+      "title": "Servizi esterni",
+      "explain": "Elaborazione dei media e copia automatica dei file che i browser non possono leggere (CORS). Non ancora disponibile: fino ad allora quei passaggi si fanno a mano.",
+      "code": "Codice di autenticazione",
+      "ifYouHave": "se lo possiedi"
+    },
+    "advanced": {
+      "title": "Avanzate: indirizzi solo per questo browser",
+      "sub": "Sostituiscono i valori predefiniti di questa installazione (.env), solo in questo browser. Relay e server Blossom si possono anche pubblicare sul tuo account, nella scheda qui sopra.",
+      "invalid": "La configurazione attuale non è valida, e NostrPad non può leggere né pubblicare finché resta così: {reason}",
+      "yours": "impostato da te",
+      "fromEnv": "dal .env",
+      "saved": "Indirizzi aggiornati. Valgono da subito.",
+      "save": "Salva gli indirizzi",
+      "reset": "Torna ai valori del .env",
+      "check": "Verifica gli indirizzi",
+      "fields": {
+        "NUXT_PUBLIC_DEFAULT_READ_RELAYS": {
+          "label": "Relay di lettura",
+          "info": "Da qui arrivano feed, calendario, articoli e media."
+        },
+        "NUXT_PUBLIC_DEFAULT_WRITE_RELAYS": {
+          "label": "Relay di scrittura",
+          "info": "Destinazioni della pubblicazione, provate nell’ordine in cui sono scritte: il primo è il primo tentativo."
+        },
+        "NUXT_PUBLIC_INDEXER_RELAYS": {
+          "label": "Relay indicizzatori",
+          "info": "Servono a trovare profili e liste di relay altrui (modello outbox)."
+        },
+        "NUXT_PUBLIC_DRAFT_RELAY": {
+          "label": "Relay per le bozze",
+          "info": "Uno solo, e privato. Le bozze arrivano cifrate (NIP-37), illeggibili a chi lo gestisce — ma il relay vede comunque quando e quanto scrivi. Lasciandolo vuoto restano solo le bozze in questo browser: non esiste ripiego su un relay pubblico."
+        },
+        "NUXT_PUBLIC_DEFAULT_BLOSSOM_SERVERS": {
+          "label": "Server Blossom",
+          "info": "Per i media. Il primo è il primario, gli altri ricevono la copia. Devono mandare gli header CORS sulla risposta vera, non solo sul preflight."
+        }
+      }
+    }
+  },
+  "lists": {
+    "cardTitle": "Relay e server Blossom sul tuo account",
+    "cardSub": "Le liste pubbliche della tua chiave. Le legge ogni client Nostr, e NostrPad le riprende in ogni browser in cui entri con questa chiave.",
+    "title": {
+      "relay": "Relay · kind 10002 (NIP-65)",
+      "blossom": "Server Blossom · kind 10063 (BUD-03)"
+    },
+    "readWrite": "lettura e scrittura",
+    "readOnly": "solo lettura",
+    "writeOnly": "solo scrittura",
+    "looking": "Cerco la lista pubblicata dalla tua chiave…",
+    "missing": {
+      "relay": "La tua chiave non ha ancora una lista di relay. Finché manca, gli altri client e i feed dei podcast non sanno dove cercare i tuoi eventi.",
+      "blossom": "La tua chiave non ha ancora una lista di server Blossom: gli altri client non sanno dove caricare i tuoi file, né dove ritrovarli."
+    },
+    "aligned": "allineata",
+    "sameAs": "Uguale a quella che hai pubblicato il {date}.",
+    "different": "diversa",
+    "differentFrom": {
+      "relay": "Qui usi relay diversi da quelli della lista che hai pubblicato il {date}, che sono:",
+      "blossom": "Qui usi server diversi da quelli della lista che hai pubblicato il {date}, che sono:"
+    },
+    "publishHere": {
+      "relay": "Pubblica i relay di qui…",
+      "blossom": "Pubblica i server di qui…"
+    },
+    "usePublished": "Usa quelli pubblicati",
+    "willPublish": "Verrà pubblicato, firmato dalla tua chiave:",
+    "primary": "primario",
+    "mirror": "copia",
+    "staysHere": "Restano solo in questo browser, perché da fuori non sono raggiungibili:",
+    "usedBy": {
+      "relay": "Questa lista la usano tutti i tuoi client Nostr, non solo NostrPad: pubblicandola cambi dove leggono e scrivono per te.",
+      "blossom": "Questa lista la usano gli altri client per caricare i tuoi file e per ritrovarli se un server sparisce."
+    },
+    "nothing": "Non c’è niente da pubblicare: nessun indirizzo di qui è raggiungibile da fuori.",
+    "confirm": "Conferma e pubblica",
+    "reread": "Rileggi dai relay"
   }
 }
