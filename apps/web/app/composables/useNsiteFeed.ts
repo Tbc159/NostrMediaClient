@@ -5,7 +5,10 @@ import {
   inputDaVoceDelFeed,
   leggiFeedEsterno,
   podcastEpisodeDefinition,
+  podcastGuidPerUrl,
+  podcastMetadataDefinition,
   schedaConGuid,
+  schedaModificata,
   buildRootManifest,
   loadReplaceable,
   mergeRelayLists,
@@ -127,6 +130,18 @@ export function useNsiteFeed() {
   const recovery = ref<{ found: number; restored: number; failed: string[] } | null>(null)
   /** The show's identity, once written into the card by this session. */
   const guidWritten = ref<string | null>(null)
+  /** The card as last read, and whether the site already serves a feed at the path. */
+  const card = ref<NostrEvent | null>(null)
+  const feedPublished = ref(false)
+  /** The stable address the card declares (tag `feed`), when it does. */
+  const cardAddress = computed(() => {
+    if (!card.value) return null
+    try {
+      return podcastMetadataDefinition.parse(card.value).feedUrl ?? null
+    } catch {
+      return null
+    }
+  })
 
   function url(path: string): string | null {
     if (!identity.pubkey || !gateway.value) return null
@@ -214,7 +229,7 @@ export function useNsiteFeed() {
       const feedUrl = url(path)
       if (!feedUrl) throw new Error('No NIP-5A gateway is configured (NUXT_PUBLIC_NSITE_GATEWAY).')
 
-      const [card, profile, manifest, episodes] = await Promise.all([
+      const [showCard, profile, manifest, episodes] = await Promise.all([
         loadReplaceable(pool, sources.value, { kind: 10154, pubkey }, { timeoutMs: 8000 }),
         loadReplaceable(pool, sources.value, { kind: 0, pubkey }, { timeoutMs: 8000 }),
         loadReplaceable(
@@ -230,7 +245,7 @@ export function useNsiteFeed() {
           { timeoutMs: 8000 },
         ),
       ])
-      if (!card) {
+      if (!showCard) {
         throw new Error(
           'This key has no podcast card (kind 10154) on the relays read: a feed needs one for its channel.',
         )
@@ -240,8 +255,9 @@ export function useNsiteFeed() {
         e.tags.filter((t) => t[0] === 'audio' && t[1]).map((t) => t[1] as string),
       )
       const lengths = await enclosureLengths(audioUrls)
+      card.value = showCard
       const built = await buildPodcastFeed({
-        card,
+        card: showCard,
         profile,
         episodes,
         pubkey,
@@ -274,7 +290,7 @@ export function useNsiteFeed() {
         op3: op3.enabled.value,
         publishedXml,
         lost,
-        card,
+        card: showCard,
       }
       return true
     } catch (e) {
@@ -476,6 +492,62 @@ export function useNsiteFeed() {
     if (restored) await prepare(rawPath)
   }
 
+  /** Reads the card and the root site, without building anything. */
+  async function load(rawPath: string): Promise<void> {
+    if (!pool || !identity.pubkey) return
+    const pubkey = identity.pubkey
+    try {
+      const path = normalizeNsitePath(rawPath)
+      const [c, manifest] = await Promise.all([
+        loadReplaceable(pool, sources.value, { kind: 10154, pubkey }, { timeoutMs: 8000 }),
+        loadReplaceable(
+          pool,
+          sources.value,
+          { kind: NSITE_ROOT_KIND, pubkey },
+          { timeoutMs: 8000 },
+        ),
+      ])
+      card.value = c
+      feedPublished.value = !!manifest && !!nsiteHashFor(manifest, path)
+    } catch {
+      // Nothing to show: the panel stays on its defaults.
+    }
+  }
+
+  /**
+   * Writes the address the apps will use into the card (tag `feed`). A card
+   * whose feed was never published takes its identity from that address too;
+   * one already served somewhere keeps the identity it has, or gets it from
+   * the next feed publication.
+   */
+  async function saveAddress(rawPath: string, address: string): Promise<boolean> {
+    error.value = null
+    await load(rawPath)
+    const c = card.value
+    if (!c) {
+      error.value = 'This key has no podcast card yet: publish it from the Show tab first.'
+      return false
+    }
+    busy.value = 'publishing'
+    try {
+      const guid = !feedPublished.value && address ? await podcastGuidPerUrl(address) : undefined
+      const template = schedaModificata(
+        c,
+        { feedUrl: address, ...(guid ? { podcastGuid: guid } : {}) },
+        Math.floor(Date.now() / 1000),
+      )
+      const signed = await identity.firma(template)
+      const ok = await extra.pubblica(signed, config.value.writeRelays, { strategia: 'tutti' })
+      if (ok) card.value = signed
+      return ok
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    } finally {
+      busy.value = null
+    }
+  }
+
   return {
     gateway,
     nsiteRelay,
@@ -489,6 +561,11 @@ export function useNsiteFeed() {
     extra,
     recovery,
     guidWritten,
+    card,
+    cardAddress,
+    feedPublished,
+    load,
+    saveAddress,
     url,
     prepare,
     publish,

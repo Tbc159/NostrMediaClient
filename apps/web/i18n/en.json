@@ -766,7 +766,20 @@
     "domain": {
       "title": "Use a domain of your own",
       "explain": "A gateway only recognises <npub>.gateway names, so a plain CNAME is not enough: a reverse proxy on your server has to ask the gateway with its name. Then https://podcast.example.com/feed.xml is yours for good, and the gateway behind it can be swapped without telling any app.",
-      "proxyNotRedirect": "Proxy, never redirect: with a 301 the apps would store the gateway's address. Once it works, set it as the feed's stable address in the podcast card, so the feed calls itself by that name."
+      "proxyNotRedirect": "Proxy, never redirect: with a 301 the apps would store the gateway's address."
+    },
+    "address": {
+      "title": "The address you give to podcast apps",
+      "gateway": "nsite gateway",
+      "gatewayHint": "Works right away. The address contains the gateway's name: changing gateway later means a new address.",
+      "domain": "Your own domain",
+      "domainHint": "Your reverse proxy points to the gateway: you can change gateway without changing the address.",
+      "yourAddress": "Your feed address",
+      "noCheck": "NostrPad cannot test your domain from the browser (the gateway sends no CORS headers): open the address in a new tab and check that the feed appears.",
+      "chooseFirst": "Choose before you submit the feed to the platforms: a static feed cannot redirect apps to a new address.",
+      "save": "Save it in the podcast card",
+      "saved": "Saved in the card",
+      "current": "The card says: {url}"
     }
   },
   "podcastKey": {

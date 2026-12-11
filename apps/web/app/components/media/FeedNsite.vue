@@ -27,8 +27,36 @@ const size = (bytes: number): string =>
 
 // Arriving from a just-published episode (`?prepare=1`): the feed is prepared
 // at once, as proposed there.
-onMounted(() => {
+onMounted(async () => {
+  await nsite.load(path.value)
+  addressMode.value =
+    nsite.cardAddress.value && nsite.cardAddress.value !== url.value ? 'domain' : 'gateway'
+  if (nsite.cardAddress.value && addressMode.value === 'domain') {
+    ownAddress.value = nsite.cardAddress.value
+  }
   if (route.query.prepare && url.value) void nsite.prepare(path.value)
+})
+
+/*
+ * The address given to the apps: the gateway's, or a domain of the creator's
+ * with a reverse proxy in front of the gateway. Saved in the card (tag
+ * `feed`): the feed then calls itself by that name.
+ */
+const addressMode = ref<'gateway' | 'domain'>('gateway')
+const ownAddress = ref('')
+const chosenAddress = computed(() =>
+  addressMode.value === 'gateway' ? (url.value ?? '') : ownAddress.value.trim(),
+)
+const addressValid = computed(() => /^https:\/\/[^/\s]+\/\S*$/.test(chosenAddress.value))
+const addressSaved = computed(
+  () => !!nsite.cardAddress.value && nsite.cardAddress.value === chosenAddress.value,
+)
+const ownHost = computed(() => {
+  try {
+    return new URL(ownAddress.value.trim()).host
+  } catch {
+    return 'podcast.example.com'
+  }
 })
 
 const path = ref('/feed.xml')
@@ -51,7 +79,7 @@ async function copy(): Promise<void> {
 
 const nginx = computed(
   () => `server {
-    server_name podcast.example.com;
+    server_name ${ownHost.value};
     # listen 443 ssl; plus your certificate lines
 
     location = /feed.xml {
@@ -62,7 +90,7 @@ const nginx = computed(
 }`,
 )
 const caddy = computed(
-  () => `podcast.example.com {
+  () => `${ownHost.value} {
     rewrite /feed.xml ${path.value}
     reverse_proxy https://${host.value ?? '<npub>.nsite.run'} {
         header_up Host {upstream_hostport}
@@ -105,6 +133,74 @@ const caddy = computed(
           {{ t('nav.settings') }}
         </NuxtLink>
       </p>
+
+      <!-- ── The address given to the apps ── -->
+      <div class="superficie flex flex-col gap-3 rounded-[var(--raggio)] border p-4">
+        <p class="font-semibold">{{ t('feed.address.title') }}</p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="opt" :class="addressMode === 'gateway' && 'on'">
+            <input v-model="addressMode" type="radio" value="gateway" class="mt-1" />
+            <span class="flex min-w-0 flex-col gap-1">
+              <strong>{{ t('feed.address.gateway') }}</strong>
+              <code class="truncate text-xs">{{ url }}</code>
+              <span class="text-sm text-[var(--testo-tenue)]">
+                {{ t('feed.address.gatewayHint') }}
+              </span>
+            </span>
+          </label>
+          <label class="opt" :class="addressMode === 'domain' && 'on'">
+            <input v-model="addressMode" type="radio" value="domain" class="mt-1" />
+            <span class="flex min-w-0 flex-col gap-1">
+              <strong>{{ t('feed.address.domain') }}</strong>
+              <code class="truncate text-xs">https://podcast.example.com/feed.xml</code>
+              <span class="text-sm text-[var(--testo-tenue)]">
+                {{ t('feed.address.domainHint') }}
+              </span>
+            </span>
+          </label>
+        </div>
+        <template v-if="addressMode === 'domain'">
+          <BaseField v-slot="{ id, describedBy }" :label="t('feed.address.yourAddress')">
+            <BaseInput
+              :id="id"
+              v-model="ownAddress"
+              placeholder="https://podcast.example.com/feed.xml"
+              :described-by="describedBy"
+            />
+          </BaseField>
+          <details>
+            <summary class="cursor-pointer text-sm font-medium">
+              {{ t('feed.domain.title') }}
+            </summary>
+            <div class="mt-2 flex flex-col gap-2 text-sm">
+              <p>{{ t('feed.domain.explain') }}</p>
+              <p>nginx:</p>
+              <pre class="superficie overflow-auto rounded-xl border p-3 text-xs">{{ nginx }}</pre>
+              <p>Caddy:</p>
+              <pre class="superficie overflow-auto rounded-xl border p-3 text-xs">{{ caddy }}</pre>
+              <p class="text-xs text-[var(--testo-tenue)]">
+                {{ t('feed.domain.proxyNotRedirect') }}
+              </p>
+            </div>
+          </details>
+          <p class="text-sm text-[var(--testo-tenue)]">{{ t('feed.address.noCheck') }}</p>
+        </template>
+        <BaseAlert tono="avviso">{{ t('feed.address.chooseFirst') }}</BaseAlert>
+        <div class="flex flex-wrap items-center gap-2">
+          <BaseBadge v-if="addressSaved" tono="successo">{{ t('feed.address.saved') }}</BaseBadge>
+          <BaseButton
+            v-else
+            :disabled="!addressValid || !identity.puoFirmare || !!nsite.busy.value"
+            :loading="nsite.busy.value === 'publishing'"
+            @click="nsite.saveAddress(path, chosenAddress)"
+          >
+            {{ t('feed.address.save') }}
+          </BaseButton>
+          <span v-if="nsite.cardAddress.value && !addressSaved" class="text-sm">
+            {{ t('feed.address.current', { url: nsite.cardAddress.value }) }}
+          </span>
+        </div>
+      </div>
 
       <div class="flex flex-wrap gap-2">
         <BaseButton
@@ -281,18 +377,22 @@ const caddy = computed(
         </template>
         <p class="text-xs text-[var(--testo-tenue)]">{{ t('feed.cache') }}</p>
       </template>
-
-      <details>
-        <summary class="cursor-pointer text-sm font-medium">{{ t('feed.domain.title') }}</summary>
-        <div class="mt-2 flex flex-col gap-2 text-sm">
-          <p>{{ t('feed.domain.explain') }}</p>
-          <p>nginx:</p>
-          <pre class="superficie overflow-auto rounded-xl border p-3 text-xs">{{ nginx }}</pre>
-          <p>Caddy:</p>
-          <pre class="superficie overflow-auto rounded-xl border p-3 text-xs">{{ caddy }}</pre>
-          <p class="text-xs text-[var(--testo-tenue)]">{{ t('feed.domain.proxyNotRedirect') }}</p>
-        </div>
-      </details>
     </div>
   </BaseCard>
 </template>
+
+<style scoped>
+.opt {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+  cursor: pointer;
+}
+.opt.on {
+  border-color: var(--accento-forte);
+  box-shadow: 0 0 0 2px var(--accento-tenue);
+}
+</style>

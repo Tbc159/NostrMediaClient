@@ -141,3 +141,24 @@ describe('writing the show identity into the card', () => {
     expect(schedaConGuid(fissata, 'other', 1)).toBeNull()
   })
 })
+
+describe('changing the feed address in the card', () => {
+  it('sets, replaces and removes the address, never the identity', async () => {
+    const { schedaModificata } = await import('../src/podcast/scheda.js')
+    const conGuid: NostrEvent = {
+      ...card,
+      tags: [...card.tags, ['i', 'podcast:guid:aaaaaaaa-1b1e-5cef-ace4-edaa54e1f810']],
+    }
+    const t = schedaModificata(
+      conGuid,
+      { feedUrl: 'https://podcast.example.com/feed.xml', podcastGuid: 'other' },
+      1,
+    )
+    expect(t.tags).toContainEqual(['feed', 'https://podcast.example.com/feed.xml'])
+    expect(t.tags).toContainEqual(['i', 'podcast:guid:aaaaaaaa-1b1e-5cef-ace4-edaa54e1f810'])
+    const signed = { ...conGuid, tags: t.tags }
+    expect(schedaModificata(signed, { feedUrl: '' }, 2).tags.some((x) => x[0] === 'feed')).toBe(
+      false,
+    )
+  })
+})

@@ -766,7 +766,20 @@
     "domain": {
       "title": "Usa un dominio tuo",
       "explain": "Un gateway riconosce solo i nomi <npub>.gateway, quindi un semplice CNAME non basta: un reverse proxy sul tuo server deve chiedere al gateway con il suo nome. Così https://podcast.esempio.it/feed.xml è tuo per sempre, e il gateway dietro si può cambiare senza avvisare nessuna app.",
-      "proxyNotRedirect": "Proxy, mai redirect: con un 301 le app memorizzerebbero l’indirizzo del gateway. Quando funziona, impostalo come indirizzo stabile del feed nella scheda del podcast, così il feed si chiama con quel nome."
+      "proxyNotRedirect": "Proxy, mai redirect: con un 301 le app memorizzerebbero l’indirizzo del gateway."
+    },
+    "address": {
+      "title": "L’indirizzo da dare alle app di podcast",
+      "gateway": "Gateway nsite",
+      "gatewayHint": "Funziona subito. L’indirizzo contiene il nome del gateway: cambiare gateway in futuro vuol dire un indirizzo nuovo.",
+      "domain": "Un tuo dominio",
+      "domainHint": "Il tuo reverse proxy punta al gateway: puoi cambiare gateway senza cambiare indirizzo.",
+      "yourAddress": "L’indirizzo del tuo feed",
+      "noCheck": "NostrPad non può provare il tuo dominio dal browser (il gateway non manda le intestazioni CORS): apri l’indirizzo in una nuova scheda e controlla che compaia il feed.",
+      "chooseFirst": "Scegli prima di inviare il feed alle piattaforme: un feed statico non può reindirizzare le app a un nuovo indirizzo.",
+      "save": "Salvalo nella scheda del podcast",
+      "saved": "Salvato nella scheda",
+      "current": "La scheda dice: {url}"
     }
   },
   "podcastKey": {
