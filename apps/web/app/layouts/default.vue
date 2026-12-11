@@ -16,6 +16,7 @@ onMounted(() => identita.ripristina())
 
 const { t } = useI18n()
 const signIn = useSignIn()
+const unlock = useUnlock()
 const mode = useNavMode()
 
 interface Item {
@@ -105,7 +106,8 @@ async function cambia(ev: Event): Promise<void> {
   erroreCambio.value = null
   try {
     await identita.cambiaIdentita(scelta)
-    if (identita.modo === 'locale' && !identita.sbloccato) await navigateTo('/settings')
+    // A local key arrives locked: its password is asked here, not on another page.
+    if (identita.bloccata) void unlock.ask()
   } catch (e) {
     erroreCambio.value = e instanceof Error ? e.message : String(e)
     select.value = identita.pubkey ?? ''
@@ -141,14 +143,18 @@ async function cambia(ev: Event): Promise<void> {
         <HeaderPrefs />
         <ClientOnly>
           <template v-if="identita.autenticato">
-            <BaseBadge :tono="identita.puoFirmare ? 'successo' : 'avviso'">
-              {{
-                identita.puoFirmare
-                  ? t('header.canPublish')
-                  : identita.modo === 'locale'
-                    ? t('header.locked')
-                    : t('header.readOnly')
-              }}
+            <button
+              v-if="identita.bloccata"
+              type="button"
+              class="locked"
+              :title="t('unlock.title')"
+              @click="unlock.ask()"
+            >
+              <AppIcon name="lock" :size="14" />
+              {{ t('header.locked') }}
+            </button>
+            <BaseBadge v-else :tono="identita.puoFirmare ? 'successo' : 'avviso'">
+              {{ identita.puoFirmare ? t('header.canPublish') : t('header.readOnly') }}
             </BaseBadge>
             <!--
               The profile's name, when there is one; the npub stays in the
@@ -227,6 +233,7 @@ async function cambia(ev: Event): Promise<void> {
       </main>
     </div>
     <AuthSignInDialog />
+    <AuthUnlockDialog />
   </div>
 </template>
 
@@ -281,6 +288,19 @@ async function cambia(ev: Event): Promise<void> {
   border: 1px solid var(--bordo);
   background: var(--superficie);
   color: var(--testo-tenue);
+  cursor: pointer;
+}
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--avviso-tenue);
+  color: var(--avviso);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 .who {

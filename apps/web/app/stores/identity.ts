@@ -172,19 +172,39 @@ export const useIdentity = defineStore('identity', () => {
   const npub = computed(() => (pubkey.value ? toNpub(pubkey.value) : null))
 
   /** Whether signing and publishing are possible in this state. */
-  const puoFirmare = computed(() => {
-    if (modo.value === 'nip07') return true
-    if (modo.value === 'locale') return sbloccato.value
-    return false
-  })
+  /**
+   * Whether this identity can sign. A local key counts even while locked: the
+   * signature asks for its password on the spot (see `firma`), so a form can
+   * be filled in and published without leaving the page — leaving it is what
+   * used to lose the work.
+   */
+  const puoFirmare = computed(() => modo.value === 'nip07' || modo.value === 'locale')
+
+  /** A local key saved here but not unlocked yet: its password will be asked. */
+  const bloccata = computed(() => modo.value === 'locale' && !sbloccato.value)
 
   /** Why signing is not possible, to be shown in the UI. */
   const motivoNonFirmabile = computed(() => {
     if (!autenticato.value) return 'Devi prima accedere.'
     if (modo.value === 'readonly') return 'Sei in sola lettura: non è possibile pubblicare.'
-    if (modo.value === 'locale' && !sbloccato.value) return 'Sblocca la chiave con la password.'
     return null
   })
+
+  /*
+   * Asking for the password where the user is. The store cannot draw a
+   * dialog: the app registers the function that opens one (UnlockDialog), and
+   * the signature waits for it.
+   */
+  let richiestaSblocco: (() => Promise<boolean>) | null = null
+  function impostaRichiestaSblocco(fn: (() => Promise<boolean>) | null): void {
+    richiestaSblocco = fn
+  }
+  /** Unlocks the key through the dialog if needed; false when the user gives up. */
+  async function assicuraSblocco(): Promise<boolean> {
+    if (!bloccata.value) return true
+    if (!richiestaSblocco) return false
+    return (await richiestaSblocco()) && sbloccato.value
+  }
 
   /**
    * Whether `window.nostr` is there.
@@ -411,7 +431,10 @@ export const useIdentity = defineStore('identity', () => {
     }
 
     if (modo.value === 'locale') {
-      if (!chiaveInMemoria) throw new Error('Chiave bloccata: sbloccala con la password.')
+      if (!chiaveInMemoria && !(await assicuraSblocco())) {
+        throw new Error('Chiave bloccata: serve la password per firmare.')
+      }
+      if (!chiaveInMemoria) throw new Error('Chiave bloccata: serve la password per firmare.')
       return signWithSecretKey(piano, chiaveInMemoria)
     }
 
@@ -426,7 +449,10 @@ export const useIdentity = defineStore('identity', () => {
     sbloccato,
     autenticato,
     puoFirmare,
+    bloccata,
     motivoNonFirmabile,
+    impostaRichiestaSblocco,
+    assicuraSblocco,
     estensioneDisponibile,
     cifrario,
     motivoNonCifrabile,

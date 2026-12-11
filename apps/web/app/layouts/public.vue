@@ -29,6 +29,7 @@ const route = useRoute()
       <slot />
     </main>
     <AuthSignInDialog />
+    <AuthUnlockDialog />
   </div>
 </template>
 

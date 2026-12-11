@@ -2,6 +2,7 @@
 import { getKindDefinition, slugFromTitle } from '@nmc/nostr-core'
 
 const { t } = useI18n()
+const unlock = useUnlock()
 useHead({ title: () => `${t('articles.write')} · ${t('brand')}` })
 
 const identita = useIdentity()
@@ -315,7 +316,10 @@ onMounted(() => {
       </BaseAlert>
 
       <BaseAlert v-else-if="!bozzeRemote.disponibili.value && identita.autenticato" tono="info">
-        {{ identita.motivoNonCifrabile }}
+        {{ identita.bloccata ? t('unlock.forDrafts') : identita.motivoNonCifrabile }}
+        <BaseButton v-if="identita.bloccata" size="sm" class="ml-2" @click="unlock.ask()">
+          {{ t('settings.identity.unlock') }}
+        </BaseButton>
       </BaseAlert>
 
       <BaseCard v-if="bozzeLocali.bozze.value.length" :title="t('articles.localDrafts')">

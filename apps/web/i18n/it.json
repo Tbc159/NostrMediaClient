@@ -703,5 +703,10 @@
     "remove": "togli",
     "conflict": "{tags}: il form li scrive già. L’evento uscirebbe con due tag con lo stesso nome, e chi lo legge terrà il primo — quello del form. Meglio correggere il campo qui sopra e togliere questa riga.",
     "valueLabel": "Valore"
+  },
+  "unlock": {
+    "title": "Sblocca la tua chiave",
+    "explain": "La tua chiave è salvata cifrata in questo browser. La sua password la sblocca per questa sessione; quello che stavi scrivendo resta com’è.",
+    "forDrafts": "Le bozze cifrate hanno bisogno della chiave sbloccata."
   }
 }

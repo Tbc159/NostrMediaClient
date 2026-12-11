@@ -207,7 +207,9 @@ const etichettaModo = (modo: string | null): string =>
           <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
             {{ identita.motivoNonFirmabile }}
           </BaseAlert>
-          <BaseAlert v-else tono="successo">{{ t('settings.identity.canPublish') }}</BaseAlert>
+          <BaseAlert v-else-if="!identita.bloccata" tono="successo">
+            {{ t('settings.identity.canPublish') }}
+          </BaseAlert>
 
           <!-- A saved but locked key: the password is needed to sign -->
           <form

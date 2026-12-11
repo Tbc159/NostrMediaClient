@@ -703,5 +703,10 @@
     "remove": "remove",
     "conflict": "{tags}: the form writes these already. The event would come out with two tags of the same name, and whoever reads it keeps the first — the form’s. Better correct the field above and remove this row.",
     "valueLabel": "Value"
+  },
+  "unlock": {
+    "title": "Unlock your key",
+    "explain": "Your key is saved encrypted in this browser. Its password unlocks it for this session; what you were writing stays as it is.",
+    "forDrafts": "Encrypted drafts need the key unlocked."
   }
 }
