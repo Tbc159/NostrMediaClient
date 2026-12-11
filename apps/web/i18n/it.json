@@ -572,5 +572,46 @@
     "nothing": "Non c’è niente da pubblicare: nessun indirizzo di qui è raggiungibile da fuori.",
     "confirm": "Conferma e pubblica",
     "reread": "Rileggi dai relay"
+  },
+  "diagnostics": {
+    "lead": "Verifica i relay e i server Blossom che usa questo browser. Tutte le prove sono anonime e in sola lettura: nessuna chiave viene usata.",
+    "again": "Verifica di nuovo",
+    "invalidConfig": "Configurazione non valida",
+    "summary": "{ok} su {total} raggiungibili",
+    "checkedAt": "verificato alle {time}",
+    "relays": "Relay ({n} unici)",
+    "checking": "verifica in corso…",
+    "waiting": "in attesa",
+    "answersIn": "risponde in {ms} ms",
+    "noData": "nessun dato ricevuto",
+    "retried": "il primo tentativo era fallito: relay instabile o con limite per indirizzo IP",
+    "auth": "chiede AUTH (NIP-42) anche solo per leggere",
+    "paid": "relay a pagamento — listino: {url}",
+    "restricted": "scrittura non aperta a tutti",
+    "name": "nome",
+    "nip11": "NIP-11 non leggibile ({error}) — spesso è solo CORS dal browser, non un guasto del relay",
+    "noDraftRelay": "Nessun relay per le bozze: il salvataggio delle bozze cifrate resta spento di proposito, invece di mandarle su un relay pubblico.",
+    "noBlossom": "nessuno configurato: il caricamento dei media non sarà possibile.",
+    "speaksBlossom": "risponde 404 su un blob inesistente: parla Blossom (BUD-01)",
+    "notBlossom": "raggiungibile, ma non si comporta da server Blossom",
+    "unreachable": "irraggiungibile: {error}",
+    "roles": {
+      "lettura": "lettura",
+      "scrittura": "scrittura",
+      "indicizzatore": "indicizzatore",
+      "bozze": "bozze"
+    },
+    "nips": {
+      "1": "base",
+      "9": "cancellazione",
+      "11": "info relay",
+      "17": "DM privati",
+      "22": "commenti",
+      "23": "long-form",
+      "42": "AUTH",
+      "50": "ricerca",
+      "52": "calendario",
+      "65": "outbox"
+    }
   }
 }

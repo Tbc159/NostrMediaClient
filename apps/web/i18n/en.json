@@ -572,5 +572,46 @@
     "nothing": "Nothing to publish: no address here can be reached from outside.",
     "confirm": "Confirm and publish",
     "reread": "Read again from the relays"
+  },
+  "diagnostics": {
+    "lead": "Checks the relays and Blossom servers this browser uses. Every test is anonymous and read-only: no key is used.",
+    "again": "Check again",
+    "invalidConfig": "The configuration is not valid",
+    "summary": "{ok} of {total} reachable",
+    "checkedAt": "checked at {time}",
+    "relays": "Relays ({n} unique)",
+    "checking": "checking…",
+    "waiting": "waiting",
+    "answersIn": "answers in {ms} ms",
+    "noData": "no data received",
+    "retried": "the first attempt had failed: an unstable relay, or one with a per-IP rate limit",
+    "auth": "asks for AUTH (NIP-42) even just to read",
+    "paid": "paid relay — prices: {url}",
+    "restricted": "writing is not open to everyone",
+    "name": "name",
+    "nip11": "NIP-11 not readable ({error}) — often just CORS from the browser, not a fault of the relay",
+    "noDraftRelay": "No relay for drafts: saving encrypted drafts stays off on purpose, instead of sending them to a public relay.",
+    "noBlossom": "none configured: media uploads will not be possible.",
+    "speaksBlossom": "answers 404 for a missing blob: it speaks Blossom (BUD-01)",
+    "notBlossom": "reachable, but does not behave like a Blossom server",
+    "unreachable": "unreachable: {error}",
+    "roles": {
+      "lettura": "read",
+      "scrittura": "write",
+      "indicizzatore": "indexer",
+      "bozze": "drafts"
+    },
+    "nips": {
+      "1": "base",
+      "9": "deletion",
+      "11": "relay info",
+      "17": "private DMs",
+      "22": "comments",
+      "23": "long-form",
+      "42": "AUTH",
+      "50": "search",
+      "52": "calendar",
+      "65": "outbox"
+    }
   }
 }
