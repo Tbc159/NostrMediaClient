@@ -155,9 +155,8 @@ describe('defineKind', () => {
     expect(built).toEqual({
       kind: 1,
       content: 'hello',
-      // defineKind is no longer just an identity: it adds the `client` tag,
-      // which is why no kind can forget it.
-      tags: [['client', 'NostrMediaClient']],
+      // The `client` tag is not added here any more: it comes at signing time.
+      tags: [],
       created_at: 1_700_000_000,
     })
   })

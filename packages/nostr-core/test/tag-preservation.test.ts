@@ -79,7 +79,8 @@ describe("another client's event, reopened here", () => {
     expect(valori(tags, 'end_tzid')).toEqual(['Europe/Rome'])
     expect(valori(tags, 'd')).toEqual(['bd5c1100-1ad2-44a1-8464-2269b6557df9'])
     expect(valori(tags, 'title')).toEqual(['Titolo corretto'])
-    expect(valori(tags, 'client')).toEqual(['NostrMediaClient'])
+    // The other client's tag is not kept: ours is set again at signing time.
+    expect(valori(tags, 'client')).toEqual([])
   })
 
   it('leaves the hashtags as they were, not five broken words', () => {

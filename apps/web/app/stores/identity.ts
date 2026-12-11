@@ -6,6 +6,7 @@ import {
   plainEventTemplate,
   selfCipher,
   publicKeyFrom,
+  perLaFirma,
   signWithSecretKey,
   toNpub,
   wipeSecretKey,
@@ -386,12 +387,21 @@ export const useIdentity = defineStore('identity', () => {
   })
 
   /** Signs a template with the active mode. */
-  async function firma(template: EventTemplate): Promise<NostrEvent> {
+  /**
+   * Signs with the active identity. Right before the signature the template
+   * gets NostrPad's `client` tag (`perLaFirma`): the user never sees it in a
+   * form or a preview. `{ comeArriva: true }` signs exactly what it receives —
+   * for the signing desk, which signs other people's events as they sent them.
+   */
+  async function firma(
+    template: EventTemplate,
+    opzioni: { comeArriva?: boolean } = {},
+  ): Promise<NostrEvent> {
     // The template nearly always comes from a `ref`, and Vue wraps whatever
     // object you put inside one in a reactive Proxy. It has to be flattened
     // **before** being handed to the signer: see the comment on
     // `plainEventTemplate`.
-    const piano = plainEventTemplate(template)
+    const piano = plainEventTemplate(opzioni.comeArriva ? template : perLaFirma(template))
 
     if (modo.value === 'nip07') {
       if (!import.meta.client || !window.nostr) {

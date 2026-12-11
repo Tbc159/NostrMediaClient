@@ -1,4 +1,5 @@
 import type { Tag } from './tags.js'
+import { TAG_CLIENT } from './client.js'
 import type { EventTemplate, NostrEvent } from './types.js'
 
 /**
@@ -45,6 +46,8 @@ function nomi(tags: readonly Tag[]): Set<string> {
  */
 export function tagAggiuntivi(originale: NostrEvent, costruito: EventTemplate): Tag[] {
   const nostri = nomi(costruito.tags)
+  // The `client` tag is ours, set again at every signature: never kept from the old event.
+  nostri.add(TAG_CLIENT)
   return originale.tags
     .filter((t) => t.length > 0 && !nostri.has(t[0] as string))
     .map((t) => [...t])

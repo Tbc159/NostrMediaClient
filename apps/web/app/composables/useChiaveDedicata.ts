@@ -7,6 +7,7 @@ import {
   listeDaConfig,
   metadataDefinition,
   newSecretKey,
+  perLaFirma,
   plainEventTemplate,
   publicKeyFrom,
   relayListDefinition,
@@ -127,7 +128,7 @@ export function useChiaveDedicata() {
     if (!sk || !pk) throw new Error('La chiave dedicata non è più in memoria: creane una nuova.')
     return {
       pubkey: async () => pk,
-      firma: async (template) => signWithSecretKey(plainEventTemplate(template), sk),
+      firma: async (template) => signWithSecretKey(plainEventTemplate(perLaFirma(template)), sk),
     }
   }
 

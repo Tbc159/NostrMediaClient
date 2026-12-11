@@ -275,7 +275,6 @@ describe('kind 10002 — the relay list (NIP-65)', () => {
       ['r', 'wss://entrambi.example'],
       ['r', 'wss://lettura.example', 'read'],
       ['r', 'wss://scrittura.example', 'write'],
-      ['client', 'NostrMediaClient'],
     ])
   })
 

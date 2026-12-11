@@ -2,6 +2,7 @@ import { NostrConnectSigner, type NostrPool } from 'applesauce-signers'
 
 import type { EventTemplate, NostrEvent } from '../kinds/types.js'
 import { plainEventTemplate } from '../identity/keys.js'
+import { perLaFirma } from '../kinds/client.js'
 import type { Firmatario } from './types.js'
 
 /**
@@ -98,7 +99,7 @@ export async function collegaDelega(opzioni: OpzioniDelega): Promise<Delega> {
     // and ends up in `JSON.stringify`, which on Vue's proxies behaves less
     // predictably than it seems.
     firma: (template: EventTemplate): Promise<NostrEvent> =>
-      signer.signEvent(plainEventTemplate(template)),
+      signer.signEvent(plainEventTemplate(perLaFirma(template))),
     sessione: () => signer.getNbunksec(),
     scollega: () => signer.close(),
   }

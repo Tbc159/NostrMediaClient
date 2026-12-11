@@ -138,8 +138,8 @@ describe('private relays (kind 10013)', () => {
     const ciphertext = await wrapPrivateRelays(cifrario, ['wss://privato.example'])
     const template = privateRelaysDefinition.build({ ciphertext }, CTX)
 
-    // The only tag: the client's, which says nothing about where the drafts are.
-    expect(template.tags).toEqual([['client', 'NostrMediaClient']])
+    // No tags at all: the client's is added only at signing time.
+    expect(template.tags).toEqual([])
     expect(template.content).not.toContain('privato.example')
   })
 

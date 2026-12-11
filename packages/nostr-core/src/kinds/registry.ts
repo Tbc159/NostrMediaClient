@@ -1,5 +1,5 @@
 import { classifyKind, isReplaceableClass } from './classify.js'
-import { conTagClient } from './client.js'
+import { TAG_CLIENT } from './client.js'
 import type { AnyKindDefinition, KindDefinition } from './types.js'
 
 /**
@@ -82,13 +82,9 @@ export function registerKinds(defs: readonly AnyKindDefinition[]): void {
  * A typed identity: it validates the definition's shape as it is written and
  * preserves its type parameters, which a bare literal would lose.
  *
- * **It is also where every event declares the client that wrote it.** The
- * `client` tag (NIP-89) lives here and not in the individual `build()`
- * functions because every definition passes through here, including the ones
- * produced by a factory, and because the signature covers the tags: adding it
- * afterwards — at publish time — would invalidate the signature. No way of
- * composing an event gets around this point, not even importing the
- * definition directly instead of asking the registry for it.
+ * The `client` tag (NIP-89) is not written here: it is added right before the
+ * signature (`perLaFirma` in client.ts), so that the user never sees or edits
+ * it. Here any `client` tag is taken out of what a definition builds.
  *
  * `ephemeral` kinds stay out: Blossom's 24242 and NIP-98's 27235, which are not
  * published events but authorisations inside an HTTP header. NIP-89 says not
@@ -101,7 +97,13 @@ export function defineKind<TParsed, TInput>(
   if (def.class === 'ephemeral') return def
   return {
     ...def,
-    build: (input, ctx) => conTagClient(def.build(input, ctx)),
+    // No `client` tag here: it is added at signing time (see `perLaFirma`),
+    // so the form and the preview never show it. One a definition might
+    // carry over from an event being edited is dropped.
+    build: (input, ctx) => {
+      const t = def.build(input, ctx)
+      return { ...t, tags: t.tags.filter((x) => x[0] !== TAG_CLIENT) }
+    },
   }
 }
 

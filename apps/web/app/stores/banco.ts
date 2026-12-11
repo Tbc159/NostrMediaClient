@@ -200,7 +200,8 @@ export const useBanco = defineStore('banco', () => {
         relays: [relay.value.trim()],
         identita: {
           pubkey: () => Promise.resolve(identita.pubkey ?? ''),
-          firma: (template) => identita.firma(template),
+          // Other people's events, signed as they arrived: no tag of ours added.
+          firma: (template) => identita.firma(template, { comeArriva: true }),
         },
         chiaveTrasporto: trasportoDaTesto(chiaveTrasporto),
         segreto,
