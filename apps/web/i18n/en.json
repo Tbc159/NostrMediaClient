@@ -1,0 +1,52 @@
+{
+  "brand": "NostrPad",
+  "common": {
+    "skipToContent": "Skip to content",
+    "soon": "soon",
+    "comingSoon": "Coming soon",
+    "moreInfo": "More information",
+    "back": "Back",
+    "signIn": "Sign in"
+  },
+  "nav": {
+    "main": "Main",
+    "content": "Content",
+    "tools": "Tools",
+    "allPosts": "All posts",
+    "shortPosts": "Short posts",
+    "longArticles": "Long articles",
+    "calendarEvents": "Calendar events",
+    "media": "Media",
+    "podcast": "Podcast",
+    "profile": "Profile",
+    "signatures": "Signatures",
+    "diagnostics": "Diagnostics",
+    "settings": "Settings",
+    "expand": "Expand menu",
+    "collapse": "Collapse menu to icons",
+    "open": "Open menu",
+    "close": "Close menu"
+  },
+  "header": {
+    "canPublish": "can publish",
+    "locked": "locked",
+    "readOnly": "read only",
+    "switchIdentity": "Switch identity",
+    "language": "Language",
+    "switchTheme": "Switch theme"
+  },
+  "moved": {
+    "notice": "This page has moved:"
+  },
+  "picker": {
+    "chooseDate": "Choose the date",
+    "chooseTime": "Choose the time",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "pickHour": "Pick the hour",
+    "pickMinutes": "Pick the minutes",
+    "cancel": "Cancel"
+  }
+}
