@@ -6,6 +6,8 @@
 const { t } = useI18n()
 const identita = useIdentity()
 onMounted(() => identita.ripristina())
+const signIn = useSignIn()
+const route = useRoute()
 </script>
 
 <template>
@@ -17,8 +19,10 @@ onMounted(() => identita.ripristina())
         {{ t('brand') }}
       </NuxtLink>
       <div class="row">
-        <slot name="nav" />
         <HeaderPrefs />
+        <BaseButton v-if="route.path === '/'" size="sm" variant="primario" @click="signIn.enter()">
+          {{ t('common.signIn') }}
+        </BaseButton>
       </div>
     </header>
     <main id="contenuto" class="flex flex-col gap-14">

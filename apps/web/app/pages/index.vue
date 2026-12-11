@@ -4,19 +4,13 @@ import type { IconName } from '~/utils/icons'
 /**
  * The public home: what NostrPad does today, what is coming, and the two ways
  * in — a new key (the guide) or a key you already have (the sign-in dialog).
- * Whoever is signed in already goes straight to their posts.
+ * Everybody lands here, signed in or not: «Sign in» takes whoever is signed in
+ * already straight to the app, and the others through the dialog first.
  */
 definePageMeta({ layout: 'public' })
 const { t } = useI18n()
 useHead({ title: () => `${t('brand')} · ${t('home.tagline')}` })
 const signIn = useSignIn()
-const identita = useIdentity()
-watch(
-  () => identita.autenticato,
-  (dentro) => {
-    if (dentro) void navigateTo('/all-posts')
-  },
-)
 
 const features: { icon: IconName; key: string }[] = [
   { icon: 'note', key: 'writing' },
@@ -39,7 +33,7 @@ const soon = ['delegated', 'domains', 'lightning', 'imageEditing']
         <p class="max-w-[60ch] text-xl text-[var(--testo-tenue)]">{{ t('home.lead') }}</p>
         <div class="flex flex-wrap gap-3">
           <BaseButton to="/welcome" variant="primario">{{ t('home.start') }}</BaseButton>
-          <BaseButton @click="signIn.show()">{{ t('home.haveKey') }}</BaseButton>
+          <BaseButton @click="signIn.enter()">{{ t('home.haveKey') }}</BaseButton>
         </div>
       </div>
       <div class="flex justify-center"><BrandLogo :size="260" :label="t('brand')" /></div>

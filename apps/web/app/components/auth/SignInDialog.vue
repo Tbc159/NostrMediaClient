@@ -4,7 +4,7 @@
  * needs an identity. For whoever has no key yet there is a way to the guide.
  */
 const { t } = useI18n()
-const { open, close } = useSignIn()
+const { open, close, done } = useSignIn()
 </script>
 
 <template>
@@ -15,7 +15,7 @@ const { open, close } = useSignIn()
         ×
       </BaseButton>
     </div>
-    <AuthSignInMethods @done="close" />
+    <AuthSignInMethods @done="done" />
     <p class="text-sm text-[var(--testo-tenue)]">
       {{ t('signIn.noKey') }}
       <NuxtLink to="/welcome" class="text-[var(--link)] underline" @click="close">
