@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 Tbc159 (https://github.com/Tbc159/NostrPad-Beta)
+Required Notice: Copyright 2026 Tbc159 (https://github.com/Tbc159/NostrMediaClient)
 
 # PolyForm Noncommercial License 1.0.0
 

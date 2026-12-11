@@ -23,10 +23,9 @@ Two things are worth knowing when reading what follows:
 
 ## 2026-12-11 — NostrPad beta: the redesigned client
 
-Developed on `feature/ux-consolidation`, on top of `feature/nsite-feed`; to be
-published from the new repository `NostrPad-Beta`. The old repository and its
-site stay as they were; both sites share the browser's storage (same domain),
-so identities, drafts and settings carry over.
+Developed on `feature/ux-consolidation`, on top of `feature/nsite-feed`, and
+published from this repository under its current name; a separate
+`NostrPad-Beta` repository may follow.
 
 ### Added
 
