@@ -1,5 +1,6 @@
 <script setup lang="ts">
-useHead({ title: 'Articoli · NostrMediaClient' })
+const { t } = useI18n()
+useHead({ title: () => `${t('nav.longArticles')} · ${t('brand')}` })
 
 /**
  * The 30024s are read too: NIP-23 declares them deprecated, but whoever has
@@ -22,10 +23,8 @@ function identificatoreDi(tags: string[][]): string {
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">I tuoi articoli</h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">
-          Kind 30023 — long-form, modificabili ripubblicando con lo stesso identificatore.
-        </p>
+        <h1 class="text-3xl font-bold tracking-tight">{{ t('nav.longArticles') }}</h1>
+        <p class="mt-1 text-[var(--testo-tenue)]">{{ t('articles.lead') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <BaseButton
@@ -34,9 +33,9 @@ function identificatoreDi(tags: string[][]): string {
           :loading="elenco.caricamento.value"
           @click="elenco.carica()"
         >
-          Aggiorna
+          {{ t('common.refresh') }}
         </BaseButton>
-        <BaseButton to="/long-articles/new" variant="primario">Scrivi</BaseButton>
+        <BaseButton to="/long-articles/new" variant="primario">{{ t('articles.new') }}</BaseButton>
       </div>
     </div>
 
@@ -45,8 +44,8 @@ function identificatoreDi(tags: string[][]): string {
     <ClientOnly>
       <BaseCard
         v-if="bozzeRemote.bozze.value.length"
-        title="Bozze cifrate sui relay"
-        subtitle="Kind 31234 — illeggibili sul relay, ti seguono su un altro dispositivo."
+        :title="t('articles.encryptedDrafts')"
+        :subtitle="t('articles.encryptedDraftsHint')"
       >
         <ul class="flex flex-col gap-2">
           <li
@@ -63,13 +62,17 @@ function identificatoreDi(tags: string[][]): string {
               size="sm"
               :to="`/long-articles/new?d=${encodeURIComponent(b.identificatore)}`"
             >
-              Riprendi
+              {{ t('articles.resume') }}
             </BaseButton>
           </li>
         </ul>
       </BaseCard>
 
-      <BaseCard v-if="bozzeLocali.bozze.value.length" title="Bozze in questo browser">
+      <BaseCard
+        v-if="bozzeLocali.bozze.value.length"
+        :title="t('articles.localDrafts')"
+        :subtitle="t('articles.localDraftsHint')"
+      >
         <ul class="flex flex-col gap-2">
           <li
             v-for="b in bozzeLocali.bozze.value"
@@ -81,25 +84,31 @@ function identificatoreDi(tags: string[][]): string {
               {{ tempoRelativo(new Date(b.salvataAlle)) }}
             </span>
             <BaseButton size="sm" :to="`/long-articles/new?d=${encodeURIComponent(b.identifier)}`">
-              Riprendi
+              {{ t('articles.resume') }}
             </BaseButton>
           </li>
         </ul>
       </BaseCard>
 
-      <SenzaIdentita v-if="elenco.senzaIdentita.value" cosa="gli articoli" />
+      <SenzaIdentita v-if="elenco.senzaIdentita.value" :cosa="t('articles.what')" />
 
       <div
         v-else-if="elenco.caricamento.value && !elenco.eventi.value.length"
         class="flex flex-col gap-3"
       >
-        <div v-for="n in 2" :key="n" class="superficie h-32 animate-pulse rounded-xl border" />
+        <div
+          v-for="n in 2"
+          :key="n"
+          class="superficie h-32 animate-pulse rounded-[var(--raggio)] border"
+        />
       </div>
 
       <BaseCard v-else-if="!elenco.eventi.value.length">
         <div class="flex flex-col items-center gap-3 py-6 text-center">
-          <p class="text-sm text-[var(--testo-tenue)]">Nessun articolo tuo sui relay di lettura.</p>
-          <BaseButton to="/long-articles/new" variant="primario">Scrivi il primo</BaseButton>
+          <p class="text-[var(--testo-tenue)]">{{ t('articles.none') }}</p>
+          <BaseButton to="/long-articles/new" variant="primario">
+            {{ t('articles.first') }}
+          </BaseButton>
         </div>
       </BaseCard>
 
@@ -110,9 +119,9 @@ function identificatoreDi(tags: string[][]): string {
             <p class="pl-1">
               <NuxtLink
                 :to="`/long-articles/new?d=${encodeURIComponent(identificatoreDi(e.tags))}`"
-                class="text-xs underline"
+                class="text-sm text-[var(--link)] underline"
               >
-                Modifica →
+                {{ t('articles.edit') }} →
               </NuxtLink>
             </p>
           </div>
@@ -120,14 +129,9 @@ function identificatoreDi(tags: string[][]): string {
 
         <section v-if="legacy.length" class="flex flex-col gap-3">
           <h2 class="text-sm font-semibold text-[var(--testo-tenue)]">
-            Bozze legacy sui relay (kind 30024)
+            {{ t('articles.legacy') }}
           </h2>
-          <BaseAlert tono="avviso">
-            Questi eventi stanno sui relay
-            <strong>in chiaro</strong>
-            : chiunque abbia accesso a quel relay li legge. NIP-23 dichiara deprecato il kind 30024
-            proprio per questo.
-          </BaseAlert>
+          <BaseAlert tono="avviso">{{ t('articles.legacyWarning') }}</BaseAlert>
           <EventKindRenderer v-for="e in legacy" :key="e.id" :evento="e" />
         </section>
       </template>

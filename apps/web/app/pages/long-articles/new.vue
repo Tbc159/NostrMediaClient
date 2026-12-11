@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { getKindDefinition, slugFromTitle } from '@nmc/nostr-core'
 
-useHead({ title: 'Scrivi un articolo · NostrMediaClient' })
+const { t } = useI18n()
+useHead({ title: () => `${t('articles.write')} · ${t('brand')}` })
 
 const identita = useIdentity()
 const bozza = useEventDraft()
@@ -56,7 +57,7 @@ const tagExtra = conservati.tags
 function componi(): void {
   const definizione = getKindDefinition(30023)
   if (!definizione) {
-    bozza.errore.value = 'Kind 30023 non registrato.'
+    bozza.errore.value = t('articles.noKind')
     return
   }
 
@@ -78,7 +79,7 @@ function componi(): void {
 const salvato = ref(false)
 function salvaBozza(): void {
   if (!identificatore.value) {
-    bozza.errore.value = 'Serve almeno un titolo, da cui ricavare l’identificatore.'
+    bozza.errore.value = t('articles.needTitle')
     return
   }
   bozzeLocali.salva({
@@ -105,7 +106,7 @@ function salvaBozza(): void {
 const salvataggioRemoto = ref(false)
 async function salvaBozzaRemota(): Promise<void> {
   if (!identificatore.value) {
-    bozza.errore.value = 'Serve almeno un titolo, da cui ricavare l’identificatore.'
+    bozza.errore.value = t('articles.needTitle')
     return
   }
   salvataggioRemoto.value = true
@@ -232,7 +233,9 @@ async function riapri(d: string): Promise<void> {
     })
     bozza.azzera()
   } catch (e) {
-    esistente.errore.value = `L’articolo pubblicato non è interpretabile: ${e instanceof Error ? e.message : String(e)}`
+    esistente.errore.value = t('articles.unreadable', {
+      reason: e instanceof Error ? e.message : String(e),
+    })
   }
 }
 
@@ -247,18 +250,18 @@ onMounted(() => {
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">
-          {{ modifica ? 'Modifica l’articolo' : 'Scrivi un articolo' }}
+        <h1 class="text-3xl font-bold tracking-tight">
+          {{ modifica ? t('articles.editTitle') : t('articles.write') }}
         </h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">Kind 30023 — long-form in Markdown.</p>
+        <p class="mt-1 text-[var(--testo-tenue)]">{{ t('articles.editorLead') }}</p>
       </div>
-      <BaseButton to="/long-articles" variant="fantasma">← Torna agli articoli</BaseButton>
+      <BaseButton to="/long-articles" variant="fantasma">← {{ t('common.back') }}</BaseButton>
     </div>
 
     <ClientOnly>
       <div
         v-if="esistente.caricamento.value"
-        class="superficie h-16 animate-pulse rounded-xl border"
+        class="superficie h-16 animate-pulse rounded-[var(--raggio)] border"
       />
       <BaseAlert v-if="esistente.errore.value" tono="pericolo">
         {{ esistente.errore.value }}
@@ -266,14 +269,14 @@ onMounted(() => {
 
       <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
         {{ identita.motivoNonFirmabile }}
-        <NuxtLink to="/settings" class="underline">Vai alle impostazioni</NuxtLink>
-        . Puoi comunque scrivere e salvare la bozza in locale.
+        <NuxtLink to="/settings" class="underline">{{ t('common.goToSettings') }}</NuxtLink>
+        · {{ t('articles.canStillWrite') }}
       </BaseAlert>
 
       <BaseCard
         v-if="bozzeRemote.bozze.value.length"
-        title="Bozze cifrate sui relay"
-        subtitle="Ti seguono su un altro dispositivo. Sul relay sono illeggibili."
+        :title="t('articles.encryptedDrafts')"
+        :subtitle="t('articles.encryptedDraftsHint')"
       >
         <ul class="flex flex-col gap-2">
           <li
@@ -285,7 +288,7 @@ onMounted(() => {
             <span class="text-xs text-[var(--testo-tenue)]">
               {{ tempoRelativo(new Date(b.aggiornataAl * 1000)) }}
               <template v-if="b.scadenza">
-                · scade {{ tempoRelativo(new Date(b.scadenza * 1000)) }}
+                · {{ t('articles.expires') }} {{ tempoRelativo(new Date(b.scadenza * 1000)) }}
               </template>
             </span>
             <BaseButton
@@ -294,10 +297,10 @@ onMounted(() => {
               variant="fantasma"
               @click="apriBozzaRemota(b.identificatore)"
             >
-              Apri
+              {{ t('articles.open') }}
             </BaseButton>
             <BaseButton size="sm" variant="fantasma" @click="bozzeRemote.elimina(b)">
-              Elimina
+              {{ t('articles.delete') }}
             </BaseButton>
           </li>
         </ul>
@@ -307,18 +310,15 @@ onMounted(() => {
       </BaseCard>
 
       <BaseAlert v-else-if="bozzeRemote.senzaDestinazione.value" tono="info">
-        Le bozze cifrate hanno bisogno di un
-        <strong>relay privato</strong>
-        : impostane uno alla voce «Relay per le bozze» nelle
-        <NuxtLink to="/settings" class="underline">impostazioni</NuxtLink>
-        . Senza, restano solo quelle salvate in questo browser.
+        {{ t('articles.needDraftRelay') }}
+        <NuxtLink to="/settings" class="underline">{{ t('nav.settings') }}</NuxtLink>
       </BaseAlert>
 
       <BaseAlert v-else-if="!bozzeRemote.disponibili.value && identita.autenticato" tono="info">
         {{ identita.motivoNonCifrabile }}
       </BaseAlert>
 
-      <BaseCard v-if="bozzeLocali.bozze.value.length" title="Bozze salvate in questo browser">
+      <BaseCard v-if="bozzeLocali.bozze.value.length" :title="t('articles.localDrafts')">
         <ul class="flex flex-col gap-2">
           <li
             v-for="b in bozzeLocali.bozze.value"
@@ -330,10 +330,10 @@ onMounted(() => {
               {{ tempoRelativo(new Date(b.salvataAlle)) }}
             </span>
             <BaseButton size="sm" variant="fantasma" @click="apriBozza(b.identifier)">
-              Apri
+              {{ t('articles.open') }}
             </BaseButton>
             <BaseButton size="sm" variant="fantasma" @click="bozzeLocali.elimina(b.identifier)">
-              Elimina
+              {{ t('articles.delete') }}
             </BaseButton>
           </li>
         </ul>
@@ -342,14 +342,14 @@ onMounted(() => {
 
     <BaseCard>
       <form class="flex flex-col gap-4" @submit.prevent="componi">
-        <BaseField v-slot="{ id, describedBy }" label="Titolo" required>
+        <BaseField v-slot="{ id, describedBy }" :label="t('articles.title')" required>
           <BaseInput :id="id" v-model="titolo" :described-by="describedBy" />
         </BaseField>
 
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Identificatore"
-          hint="È il tag d. Ripubblicando con lo stesso identificatore sostituisci l’articolo; cambiandolo ne crei uno nuovo."
+          :label="t('articles.identifier')"
+          :info="t('articles.identifierInfo')"
         >
           <BaseInput
             :id="id"
@@ -361,23 +361,19 @@ onMounted(() => {
 
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Sommario"
-          hint="Mostrato negli elenchi e nelle anteprime dei link."
+          :label="t('articles.summary')"
+          :hint="t('articles.summaryHint')"
         >
           <BaseTextarea :id="id" v-model="sommario" :rows="2" :described-by="describedBy" />
         </BaseField>
 
         <MediaCampoImmagine
           v-model="immagine"
-          label="Immagine di copertina"
-          hint="Caricala da qui, scegline una già su Blossom, oppure incolla l’indirizzo di una immagine già online."
+          :label="t('articles.cover')"
+          :hint="t('articles.coverHint')"
         />
 
-        <BaseField
-          v-slot="{ id, describedBy }"
-          label="Hashtag"
-          hint="Separati da virgola: uno può contenere spazi."
-        >
+        <BaseField v-slot="{ id, describedBy }" label="Hashtag" :hint="t('articles.hashtagHint')">
           <BaseInput :id="id" v-model="hashtag" :described-by="describedBy" />
         </BaseField>
 
@@ -388,8 +384,8 @@ onMounted(() => {
         />
 
         <div class="flex items-center justify-between">
-          <span class="text-sm font-medium">Testo</span>
-          <span class="text-xs text-[var(--testo-tenue)]">si pubblica come Markdown</span>
+          <span class="text-sm font-semibold">{{ t('articles.text') }}</span>
+          <span class="text-xs text-[var(--testo-tenue)]">{{ t('articles.asMarkdown') }}</span>
         </div>
 
         <!--
@@ -404,16 +400,15 @@ onMounted(() => {
         <EditorTesto v-model="contenuto" :righe="18" />
 
         <p class="text-xs text-[var(--testo-tenue)]">
-          {{ statistiche.parole }} parole · circa {{ statistiche.minuti }} min di lettura · niente
-          HTML, lo vieta NIP-23
+          {{ t('articles.stats', { words: statistiche.parole, minutes: statistiche.minuti }) }}
         </p>
 
         <div class="flex flex-wrap gap-2">
           <BaseButton type="submit" variant="primario" :disabled="!puoComporre">
-            Componi evento
+            {{ t('compose.compose') }}
           </BaseButton>
           <BaseButton variant="secondario" @click="salvaBozza">
-            {{ salvato ? 'Bozza salvata' : 'Salva bozza in locale' }}
+            {{ salvato ? t('articles.draftSaved') : t('articles.saveLocal') }}
           </BaseButton>
           <ClientOnly>
             <BaseButton
@@ -422,12 +417,12 @@ onMounted(() => {
               :disabled="!bozzeRemote.disponibili.value || bozzeRemote.senzaDestinazione.value"
               :title="
                 bozzeRemote.senzaDestinazione.value
-                  ? 'Serve un relay per le bozze, dalle impostazioni'
+                  ? t('articles.needDraftRelayShort')
                   : (identita.motivoNonCifrabile ?? undefined)
               "
               @click="salvaBozzaRemota"
             >
-              Salva bozza cifrata sul relay
+              {{ t('articles.saveEncrypted') }}
             </BaseButton>
           </ClientOnly>
           <ClientOnly>
@@ -438,7 +433,7 @@ onMounted(() => {
               :disabled="!identita.puoFirmare"
               @click="bozza.firmaEPubblica()"
             >
-              {{ bozza.firmato.value ? 'Pubblica' : 'Firma e pubblica' }}
+              {{ bozza.firmato.value ? t('compose.publish') : t('compose.signAndPublish') }}
             </BaseButton>
           </ClientOnly>
         </div>
@@ -449,25 +444,15 @@ onMounted(() => {
       </form>
     </BaseCard>
 
-    <BaseCard v-if="bozza.invio.esito.value" title="Esito della pubblicazione">
+    <BaseCard v-if="bozza.invio.esito.value" :title="t('compose.result')">
       <PublishResult :esito="bozza.invio.esito.value" />
     </BaseCard>
 
-    <BaseCard v-if="bozza.template.value" title="Evento">
+    <BaseCard v-if="bozza.template.value" :title="t('compose.event')">
       <EventPreview :template="bozza.template.value" :firmato="bozza.firmato.value" />
     </BaseCard>
 
-    <BaseAlert tono="info">
-      Due tipi di bozza, con compromessi diversi. Quella
-      <strong>in questo browser</strong>
-      non esce di qui, ma non ti segue altrove. Quella
-      <strong>cifrata</strong>
-      (NIP-37, kind 31234) sta su un relay privato illeggibile a chi vi accede, e ti segue: in
-      cambio serve una chiave capace di cifrare, e sul relay resta comunque traccia di quando
-      scrivi. Il vecchio kind 30024 ci finiva
-      <em>in chiaro</em>
-      , ed è per questo che NIP-23 lo dichiara deprecato.
-    </BaseAlert>
+    <BaseAlert tono="info">{{ t('articles.draftKinds') }}</BaseAlert>
   </div>
 </template>
 

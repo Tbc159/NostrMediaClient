@@ -26,6 +26,7 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
  */
 
 const testo = defineModel<string>({ default: '' })
+const { t } = useI18n()
 
 withDefaults(defineProps<{ righe?: number }>(), { righe: 18 })
 
@@ -52,7 +53,7 @@ const editor = useEditor({
   editorProps: {
     attributes: {
       class: 'prose-nmc min-h-64 focus:outline-none',
-      'aria-label': 'Testo dell’articolo',
+      'aria-label': t('editor.label'),
     },
   },
   onUpdate: ({ editor: e }) => {
@@ -110,7 +111,7 @@ function link(): void {
   const e = editor.value
   if (!e) return
   const attuale = (e.getAttributes('link').href as string | undefined) ?? 'https://'
-  const url = window.prompt('Indirizzo del link (vuoto per togliere)', attuale)
+  const url = window.prompt(t('editor.linkPrompt'), attuale)
   if (url === null) return
   if (url.trim() === '') {
     e.chain().focus().unsetLink().run()
@@ -150,7 +151,7 @@ const strumenti = computed<Strumento[]>(() => {
   const c = () => e.chain().focus()
   return [
     {
-      nome: 'Grassetto',
+      nome: t('editor.tools.bold'),
       etichetta: 'B',
       scorciatoia: 'Ctrl+B',
       classe: 'font-bold',
@@ -158,7 +159,7 @@ const strumenti = computed<Strumento[]>(() => {
       attivo: () => e.isActive('bold'),
     },
     {
-      nome: 'Corsivo',
+      nome: t('editor.tools.italic'),
       etichetta: 'I',
       scorciatoia: 'Ctrl+I',
       classe: 'italic',
@@ -166,44 +167,44 @@ const strumenti = computed<Strumento[]>(() => {
       attivo: () => e.isActive('italic'),
     },
     {
-      nome: 'Titolo',
-      etichetta: 'Titolo',
+      nome: t('editor.tools.heading'),
+      etichetta: 'H2',
       azione: () => c().toggleHeading({ level: 2 }).run(),
       attivo: () => e.isActive('heading', { level: 2 }),
     },
     {
-      nome: 'Sotto-titolo',
-      etichetta: 'Sotto-titolo',
+      nome: t('editor.tools.subheading'),
+      etichetta: 'H3',
       azione: () => c().toggleHeading({ level: 3 }).run(),
       attivo: () => e.isActive('heading', { level: 3 }),
     },
     {
-      nome: 'Elenco puntato',
-      etichetta: '• Elenco',
+      nome: t('editor.tools.bullets'),
+      etichetta: '•',
       azione: () => c().toggleBulletList().run(),
       attivo: () => e.isActive('bulletList'),
     },
     {
-      nome: 'Elenco numerato',
-      etichetta: '1. Elenco',
+      nome: t('editor.tools.numbers'),
+      etichetta: '1.',
       azione: () => c().toggleOrderedList().run(),
       attivo: () => e.isActive('orderedList'),
     },
     {
-      nome: 'Citazione',
-      etichetta: 'Citazione',
+      nome: t('editor.tools.quote'),
+      etichetta: '❝',
       azione: () => c().toggleBlockquote().run(),
       attivo: () => e.isActive('blockquote'),
     },
     {
-      nome: 'Codice',
-      etichetta: 'Codice',
+      nome: t('editor.tools.code'),
+      etichetta: '</>',
       classe: 'font-mono',
       azione: () => c().toggleCode().run(),
       attivo: () => e.isActive('code'),
     },
     {
-      nome: 'Link',
+      nome: t('editor.tools.link'),
       etichetta: 'Link',
       scorciatoia: 'Ctrl+K',
       azione: link,
@@ -225,18 +226,15 @@ function tasti(evento: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
-    <div class="flex flex-wrap items-center gap-1">
+  <div class="md">
+    <div class="mdbar" role="toolbar" :aria-label="t('editor.toolbar')">
       <template v-if="modo === 'formattato'">
         <button
           v-for="s in strumenti"
           :key="s.nome"
           type="button"
-          class="superficie rounded-md border px-2 py-1 text-xs hover:bg-[var(--sfondo-alt)]"
-          :class="[
-            s.classe,
-            s.attivo?.() ? 'border-[var(--accento)] bg-[var(--sfondo-alt)] font-semibold' : '',
-          ]"
+          class="mdb"
+          :class="[s.classe, { on: s.attivo?.() }]"
           :title="s.scorciatoia ? `${s.nome} (${s.scorciatoia})` : s.nome"
           :aria-label="s.nome"
           :aria-pressed="s.attivo?.() ?? false"
@@ -246,25 +244,19 @@ function tasti(evento: KeyboardEvent): void {
           {{ s.etichetta }}
         </button>
       </template>
-      <span v-else class="text-xs text-[var(--testo-tenue)]">
-        Stai scrivendo il Markdown vero: simboli compresi.
-      </span>
+      <span v-else class="px-2 text-xs text-[var(--testo-tenue)]">{{ t('editor.rawNote') }}</span>
 
-      <button type="button" class="ml-auto text-xs underline" @click="cambiaModo">
-        {{ modo === 'formattato' ? 'Markdown' : 'torna alla scrittura formattata' }}
+      <button type="button" class="mdb ml-auto px-3 text-xs" @click="cambiaModo">
+        {{ modo === 'formattato' ? 'Markdown' : t('editor.backToFormatted') }}
       </button>
     </div>
 
-    <BaseAlert v-if="problemi.length && modo === 'markdown'" tono="avviso">
-      Questo testo contiene
-      <strong>
-        <template v-for="(p, i) in problemi" :key="p.nome">
-          <template v-if="i > 0">,</template>
-          {{ p.nome }} (riga {{ p.riga }})
-        </template>
-      </strong>
-      : la scrittura formattata non li ricostruisce, e passando da lì il testo uscirebbe più povero
-      di com’è adesso. Per questo resta in Markdown.
+    <BaseAlert v-if="problemi.length && modo === 'markdown'" tono="avviso" class="m-2">
+      {{
+        t('editor.problems', {
+          list: problemi.map((p) => `${p.nome} (${t('editor.line')} ${p.riga})`).join(', '),
+        })
+      }}
     </BaseAlert>
 
     <!--
@@ -272,22 +264,77 @@ function tasti(evento: KeyboardEvent): void {
       what enters the editor is cleaned up already. From here on the document
       is governed by ProseMirror's schema, which accepts only the nodes
       declared above — it is the second reason other people's HTML cannot get
-      through.
+      through. The formatted mode is also the preview: what is written is
+      shown as it will be read, in the same box.
     -->
-    <div
-      v-if="modo === 'formattato'"
-      class="superficie rounded-lg border p-4 text-sm focus-within:outline-2 focus-within:outline-[var(--accento)]"
-      @keydown="tasti"
-    >
+    <div v-if="modo === 'formattato'" class="mdarea" @keydown="tasti">
       <EditorContent :editor="editor" />
     </div>
 
-    <BaseTextarea
+    <textarea
       v-else
       id="corpo"
       v-model="testo"
+      class="mdarea mdraw"
       :rows="righe"
-      placeholder="## Titolo della sezione&#10;&#10;Il testo va a capo da solo: non spezzare le righe a mano."
+      :placeholder="t('editor.rawPlaceholder')"
     />
   </div>
 </template>
+
+<style scoped>
+.md {
+  border: 1px solid var(--bordo);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--superficie);
+}
+.md:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.mdbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-bottom: 1px solid var(--bordo);
+  background: var(--sfondo-alt);
+}
+.mdb {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--testo);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+}
+.mdb:hover {
+  background: var(--superficie);
+}
+.mdb.on {
+  background: var(--accento-tenue);
+}
+.mdarea {
+  display: block;
+  width: 100%;
+  min-height: 16rem;
+  padding: 14px 16px;
+  font: 16px/1.6 var(--font-sans);
+  color: var(--testo);
+  background: var(--superficie);
+}
+.mdarea :deep(.ProseMirror) {
+  outline: none;
+}
+.mdraw {
+  border: 0;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  outline: none;
+}
+</style>

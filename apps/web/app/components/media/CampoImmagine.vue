@@ -32,6 +32,7 @@ withDefaults(
 )
 
 const url = defineModel<string>({ default: '' })
+const { t } = useI18n()
 
 const identita = useIdentity()
 const config = useClientConfig()
@@ -64,7 +65,7 @@ async function carica(evento: Event): Promise<void> {
     // next opening, but in the meantime it is added at the top.
     if (elenco.value) elenco.value = [descrittore, ...elenco.value]
   } catch (e) {
-    errore.value = `Immagine non caricata: ${e instanceof Error ? e.message : String(e)}`
+    errore.value = t('image.notUploaded', { reason: e instanceof Error ? e.message : String(e) })
   } finally {
     inCorso.value = false
   }
@@ -132,19 +133,9 @@ const pesoLeggibile = (byte: number | undefined): string =>
   <div class="flex flex-col gap-2">
     <BaseField v-slot="{ id, describedBy }" :label="label" :hint="hint" :required="required">
       <div class="flex flex-wrap items-center gap-2">
-        <div class="min-w-64 flex-1">
-          <BaseInput
-            :id="id"
-            v-model="url"
-            placeholder="https://…/immagine.jpg"
-            :described-by="describedBy"
-          />
-        </div>
-        <label
-          class="superficie cursor-pointer rounded-md border px-3 py-2 text-sm"
-          :class="!puoCaricare || inCorso ? 'opacity-50' : ''"
-        >
-          {{ inCorso ? 'Carico…' : 'Carica un’immagine' }}
+        <label class="upload" :class="!puoCaricare || inCorso ? 'opacity-50' : 'cursor-pointer'">
+          <AppIcon name="media" :size="18" />
+          {{ inCorso ? t('image.uploading') : t('image.uploadFile') }}
           <input
             type="file"
             accept="image/*"
@@ -154,23 +145,37 @@ const pesoLeggibile = (byte: number | undefined): string =>
           />
         </label>
         <BaseButton size="sm" :disabled="!identita.pubkey" @click="apriGalleria">
-          {{ galleriaAperta ? 'Chiudi l’elenco' : 'Scegli fra le tue' }}
+          {{ t('image.fromMedia') }}
         </BaseButton>
       </div>
+      <div class="min-w-64">
+        <BaseInput
+          :id="id"
+          v-model="url"
+          :placeholder="t('image.urlPlaceholder')"
+          :described-by="describedBy"
+        />
+      </div>
 
-      <div v-if="url.trim()" class="mt-2 flex flex-wrap items-center gap-3">
-        <img :src="url" alt="" class="h-24 w-40 rounded-md border object-cover" />
-        <button type="button" class="text-xs underline" @click="url = ''">togli l’immagine</button>
+      <div v-if="url.trim()" class="mt-1 flex flex-wrap items-center gap-3">
+        <img :src="url" alt="" class="h-24 w-40 rounded-xl border object-cover" />
+        <button type="button" class="text-sm text-[var(--link)] underline" @click="url = ''">
+          {{ t('image.remove') }}
+        </button>
       </div>
     </BaseField>
 
     <BaseAlert v-if="errore" tono="pericolo">{{ errore }}</BaseAlert>
 
-    <!-- ── The list of the ones already uploaded ── -->
-    <div v-if="galleriaAperta" class="superficie flex flex-col gap-3 rounded-md border p-3">
+    <!-- ── The images already on Blossom ── -->
+    <BaseDialog
+      :open="galleriaAperta"
+      :label="t('image.yourMedia')"
+      @close="galleriaAperta = false"
+    >
       <div class="flex flex-wrap items-center gap-2">
-        <p class="text-sm font-medium">Le tue immagini su Blossom</p>
-        <BaseBadge v-if="elencoInCorso">leggo…</BaseBadge>
+        <h2 class="text-xl font-semibold">{{ t('image.yourMedia') }}</h2>
+        <BaseBadge v-if="elencoInCorso">{{ t('image.reading') }}</BaseBadge>
         <BaseBadge v-else-if="elenco">{{ elenco.length }}</BaseBadge>
         <BaseButton
           size="sm"
@@ -179,19 +184,27 @@ const pesoLeggibile = (byte: number | undefined): string =>
           class="ml-auto"
           @click="leggiElenco"
         >
-          Aggiorna
+          {{ t('common.refresh') }}
+        </BaseButton>
+        <BaseButton
+          size="sm"
+          variant="fantasma"
+          :aria-label="t('picker.cancel')"
+          @click="galleriaAperta = false"
+        >
+          ×
         </BaseButton>
       </div>
 
-      <ul v-if="elenco?.length" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ul v-if="elenco?.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
         <li v-for="b in elenco" :key="b.sha256">
           <button
             type="button"
-            class="superficie w-full overflow-hidden rounded-md border text-left"
+            class="superficie w-full overflow-hidden rounded-xl border text-left"
             :class="b.url === url ? 'border-[var(--accento)]' : ''"
             @click="scegli(b)"
           >
-            <img :src="b.url" alt="" loading="lazy" class="h-24 w-full object-cover" />
+            <img :src="b.url" alt="" loading="lazy" class="h-28 w-full object-cover" />
             <span class="block px-2 py-1 text-[0.7rem] text-[var(--testo-tenue)]">
               {{ b.type?.replace('image/', '') }} · {{ pesoLeggibile(b.size) }}
             </span>
@@ -199,8 +212,7 @@ const pesoLeggibile = (byte: number | undefined): string =>
         </li>
       </ul>
       <p v-else-if="!elencoInCorso" class="text-sm text-[var(--testo-tenue)]">
-        Nessuna immagine su Blossom per questa chiave. «Carica un’immagine» la mette lì e la usa
-        subito.
+        {{ t('image.none') }}
       </p>
 
       <ul
@@ -209,11 +221,29 @@ const pesoLeggibile = (byte: number | undefined): string =>
       >
         <li v-for="p in problemiElenco" :key="p">{{ p }}</li>
       </ul>
-    </div>
+    </BaseDialog>
 
     <p v-if="!puoCaricare" class="text-xs text-[var(--testo-tenue)]">
-      Per caricare serve una chiave che firmi e un server Blossom nelle impostazioni. L’indirizzo di
-      un’immagine già online si può incollare comunque.
+      {{ t('image.cannotUpload') }}
     </p>
   </div>
 </template>
+
+<style scoped>
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--bordo);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 14px;
+  font-weight: 600;
+}
+.upload:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+</style>
