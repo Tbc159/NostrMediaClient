@@ -1,5 +1,11 @@
 import {
   buildPodcastFeed,
+  episodeGuid,
+  episodiCheSparirebbero,
+  inputDaVoceDelFeed,
+  leggiFeedEsterno,
+  podcastEpisodeDefinition,
+  schedaConGuid,
   buildRootManifest,
   loadReplaceable,
   mergeRelayLists,
@@ -12,11 +18,23 @@ import {
   riassumiFeedPodcast,
   sha256Hex,
   type BuiltFeed,
+  type EpisodioFeed,
   type NostrEvent,
   type RiassuntoFeed,
 } from '@nmc/nostr-core'
 
-import { renderMarkdown } from './useMarkdown'
+import { markdownDaHtml, renderMarkdown } from './useMarkdown'
+
+/** Above this size a feed loads slowly in the apps, and some refuse it. */
+export const FEED_HEAVY_BYTES = 4 * 1024 * 1024
+
+/** Public relays offered for «Search other relays»; the user can change the list. */
+export const RELAYS_TO_SEARCH = [
+  'wss://relay.damus.io',
+  'wss://nos.lol',
+  'wss://relay.primal.net',
+  'wss://relay.nostr.band',
+]
 
 export interface NsiteFeedDraft {
   built: BuiltFeed
@@ -29,6 +47,16 @@ export interface NsiteFeedDraft {
   upToDate: boolean
   /** Enclosures whose size could not be read from the browser. */
   unknownLengths: number
+  /** The feed's size in bytes. */
+  bytes: number
+  /** Whether the audio addresses carry the OP3 prefix. */
+  op3: boolean
+  /** The feed the site serves now, when it could be read. */
+  publishedXml: string | null
+  /** Episodes of the published feed this one would drop: publishing is blocked while any are left. */
+  lost: EpisodioFeed[]
+  /** The card, to write the show's identity in after the first publication. */
+  card: NostrEvent
 }
 
 export interface ServerCheck {
@@ -69,6 +97,9 @@ export function useNsiteFeed() {
   const config = useClientConfig()
   const blossom = useBlossom()
   const publisher = usePublish()
+  /** A second channel for the card and the restored episodes, so the feed's result stays readable. */
+  const extra = usePublish()
+  const op3 = useOp3()
   const { public: pub } = useRuntimeConfig()
 
   const gateway = computed(() => String(pub.nsiteGateway ?? '').trim())
@@ -92,6 +123,10 @@ export function useNsiteFeed() {
   const draft = ref<NsiteFeedDraft | null>(null)
   const check = ref<NsiteFeedCheck | null>(null)
   const uploadedTo = ref<string[]>([])
+  /** What the last «search» or «restore» did, in a line. */
+  const recovery = ref<{ found: number; restored: number; failed: string[] } | null>(null)
+  /** The show's identity, once written into the card by this session. */
+  const guidWritten = ref<string | null>(null)
 
   function url(path: string): string | null {
     if (!identity.pubkey || !gateway.value) return null
@@ -119,6 +154,46 @@ export function useNsiteFeed() {
     }
     await Promise.all(Array.from({ length: 6 }, worker))
     return lengths
+  }
+
+  /** The blob a manifest maps the path to, from the first server that serves it with the right hash. */
+  async function readPublished(
+    manifest: NostrEvent,
+    path: string,
+  ): Promise<{ sha256: string; xml: string | null; servers: ServerCheck[] } | null> {
+    const sha256 = nsiteHashFor(manifest, path)
+    if (!sha256) return null
+    // The servers the manifest names, as a gateway tries them first; the
+    // configured ones only when it names none.
+    const declared = manifest.tags
+      .filter((t) => t[0] === 'server' && t[1])
+      .map((t) => (t[1] as string).replace(/\/+$/, ''))
+    const candidates = declared.length ? declared : config.value.blossomServers
+    const servers: ServerCheck[] = []
+    let xml: string | null = null
+    for (const server of candidates) {
+      try {
+        const res = await fetch(`${server}/${sha256}`)
+        if (!res.ok) {
+          servers.push({ server, ok: false, detail: `HTTP ${res.status}` })
+          continue
+        }
+        const bytes = new Uint8Array(await res.arrayBuffer())
+        if ((await sha256Hex(bytes)) !== sha256) {
+          servers.push({ server, ok: false, detail: 'hash' })
+          continue
+        }
+        servers.push({
+          server,
+          ok: true,
+          detail: `${bytes.length} bytes, ${res.headers.get('content-type') ?? '—'}`,
+        })
+        xml ??= new TextDecoder().decode(bytes)
+      } catch (e) {
+        servers.push({ server, ok: false, detail: e instanceof Error ? e.message : 'CORS' })
+      }
+    }
+    return { sha256, xml, servers }
   }
 
   /** Builds the feed and compares it with what the root site serves now. Signs nothing. */
@@ -174,8 +249,15 @@ export function useNsiteFeed() {
         enclosureLengths: lengths,
         relayHints: config.value.writeRelays.slice(0, 2),
         markdownToHtml: renderMarkdown,
+        op3: op3.enabled.value,
       })
       const sha256 = await sha256Hex(built.xml)
+      // What the site serves now: the episodes it lists must all still be here.
+      const published = manifest ? await readPublished(manifest, path) : null
+      const publishedXml = published?.xml ?? null
+      const lost = publishedXml
+        ? episodiCheSparirebbero(riassumiFeedPodcast(publishedXml), built)
+        : []
       const unknownLengths = built.episodes.filter((e) => {
         const first = e.tags.find((t) => t[0] === 'audio')?.[1]
         return first ? lengths.get(first) == null : false
@@ -188,6 +270,11 @@ export function useNsiteFeed() {
         manifest,
         upToDate: manifest ? nsiteHashFor(manifest, path) === sha256 : false,
         unknownLengths,
+        bytes: new TextEncoder().encode(built.xml).length,
+        op3: op3.enabled.value,
+        publishedXml,
+        lost,
+        card,
       }
       return true
     } catch (e) {
@@ -203,6 +290,8 @@ export function useNsiteFeed() {
     const d = draft.value
     if (!d || !identity.pubkey) return false
     error.value = null
+    // Never published over episodes it would drop: the apps would remove them.
+    if (d.lost.length) return false
     busy.value = 'publishing'
     try {
       const path = normalizeNsitePath(rawPath)
@@ -238,7 +327,10 @@ export function useNsiteFeed() {
       })
       const signed = await identity.firma(template)
       const ok = await publisher.pubblica(signed, destinations.value, { strategia: 'tutti' })
-      if (ok) draft.value = { ...d, manifest: signed, upToDate: true }
+      if (ok) {
+        draft.value = { ...d, manifest: signed, upToDate: true }
+        await writeGuidIntoCard(d)
+      }
       return ok
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
@@ -263,56 +355,125 @@ export function useNsiteFeed() {
         { timeoutMs: 8000 },
       )
       if (!manifest) throw new Error('No root site manifest (kind 15128) found on the relays read.')
-      const sha256 = nsiteHashFor(manifest, path)
-      if (!sha256) {
+      const read = await readPublished(manifest, path)
+      if (!read) {
         const paths = nsiteFiles(manifest).map((f) => f.path)
         throw new Error(
           `The root site has no ${path}. It has: ${paths.length ? paths.join(', ') : 'no files'}.`,
         )
       }
-      // The servers the manifest names, as a gateway tries them first; the
-      // configured ones only when it names none.
-      const declared = manifest.tags
-        .filter((t) => t[0] === 'server' && t[1])
-        .map((t) => (t[1] as string).replace(/\/+$/, ''))
-      const candidates = declared.length ? declared : config.value.blossomServers
-      const results: ServerCheck[] = []
-      let summary: RiassuntoFeed | null = null
-      for (const server of candidates) {
-        try {
-          const res = await fetch(`${server}/${sha256}`)
-          if (!res.ok) {
-            results.push({ server, ok: false, detail: `HTTP ${res.status}` })
-            continue
-          }
-          const bytes = new Uint8Array(await res.arrayBuffer())
-          const got = await sha256Hex(bytes)
-          if (got !== sha256) {
-            results.push({ server, ok: false, detail: 'served bytes with a different hash' })
-            continue
-          }
-          results.push({
-            server,
-            ok: true,
-            detail: `${bytes.length} bytes, ${res.headers.get('content-type') ?? 'no content type'}`,
-          })
-          summary ??= riassumiFeedPodcast(new TextDecoder().decode(bytes))
-        } catch (e) {
-          results.push({
-            server,
-            ok: false,
-            detail: e instanceof Error ? e.message : 'not reachable from the browser',
-          })
-        }
-      }
-      check.value = { manifest, sha256, servers: results, summary }
-      return results.some((r) => r.ok)
+      const summary: RiassuntoFeed | null = read.xml ? riassumiFeedPodcast(read.xml) : null
+      check.value = { manifest, sha256: read.sha256, servers: read.servers, summary }
+      return read.servers.some((r) => r.ok)
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
       return false
     } finally {
       busy.value = null
     }
+  }
+
+  /**
+   * The first feed publication pins the show's identity in the card: from
+   * then on it no longer depends on the feed's address. One more signature,
+   * once; a card that already has it is left alone.
+   */
+  async function writeGuidIntoCard(d: NsiteFeedDraft): Promise<void> {
+    try {
+      const template = schedaConGuid(d.card, d.built.podcastGuid, Math.floor(Date.now() / 1000))
+      if (!template) return
+      const signed = await identity.firma(template)
+      if (await extra.pubblica(signed, config.value.writeRelays, { strategia: 'tutti' })) {
+        guidWritten.value = d.built.podcastGuid
+        draft.value = draft.value ? { ...draft.value, card: signed } : draft.value
+      }
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+    }
+  }
+
+  /**
+   * Looks for the missing episodes on other relays and, when found, sends the
+   * very same signed events to the write relays — nothing is signed again.
+   * Then prepares the feed once more.
+   */
+  async function searchElsewhere(rawPath: string, relays: string[]): Promise<void> {
+    const d = draft.value
+    if (!d || !pool || !identity.pubkey) return
+    error.value = null
+    busy.value = 'preparing'
+    const wanted = new Set(d.lost.map((e) => e.id))
+    let found = 0
+    const failed: string[] = []
+    try {
+      const events = await requestAllPages(
+        pool,
+        relays,
+        { kinds: [54], authors: [identity.pubkey] },
+        { timeoutMs: 8000 },
+      )
+      const byGuid = new Map<string, NostrEvent>()
+      for (const e of events) {
+        const g = episodeGuid(e)
+        const current = byGuid.get(g)
+        if (wanted.has(g) && (!current || e.created_at > current.created_at)) byGuid.set(g, e)
+      }
+      for (const [g, e] of byGuid) {
+        if (await extra.pubblica(e, config.value.writeRelays, { strategia: 'tutti' })) found++
+        else failed.push(g)
+      }
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      busy.value = null
+    }
+    recovery.value = { found, restored: 0, failed }
+    if (found) await prepare(rawPath)
+  }
+
+  /**
+   * Puts the missing episodes back from the feed the site serves: a new kind 54
+   * each, with the same GUID, date and file, so the apps see the episode they
+   * already had. Then prepares the feed once more.
+   */
+  async function restoreFromPublished(rawPath: string): Promise<void> {
+    const d = draft.value
+    if (!d?.publishedXml || !identity.pubkey) return
+    error.value = null
+    busy.value = 'publishing'
+    const wanted = new Set(d.lost.map((e) => e.id))
+    let restored = 0
+    const failed: string[] = []
+    try {
+      const read = await leggiFeedEsterno(d.publishedXml)
+      if (read.bloccato) throw new Error('The published feed is locked.')
+      for (const item of read.episodi) {
+        if (!item.guid || !wanted.has(item.guid)) continue
+        const input = inputDaVoceDelFeed(item, markdownDaHtml)
+        if (!input) {
+          failed.push(item.titolo)
+          continue
+        }
+        try {
+          const template = podcastEpisodeDefinition.build(input, {
+            pubkey: identity.pubkey,
+            now: Math.floor(Date.now() / 1000),
+          })
+          const signed = await identity.firma(template)
+          if (await extra.pubblica(signed, config.value.writeRelays, { strategia: 'tutti' })) {
+            restored++
+          } else failed.push(item.titolo)
+        } catch {
+          failed.push(item.titolo)
+        }
+      }
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      busy.value = null
+    }
+    recovery.value = { found: 0, restored, failed }
+    if (restored) await prepare(rawPath)
   }
 
   return {
@@ -325,9 +486,14 @@ export function useNsiteFeed() {
     check,
     uploadedTo,
     publisher,
+    extra,
+    recovery,
+    guidWritten,
     url,
     prepare,
     publish,
+    searchElsewhere,
+    restoreFromPublished,
     verify,
   }
 }

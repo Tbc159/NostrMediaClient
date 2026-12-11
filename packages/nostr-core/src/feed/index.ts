@@ -1,7 +1,9 @@
 import { npubEncode } from 'nostr-tools/nip19'
 
 import { normalizzaBaseUrl } from '../services/http.js'
+import type { NostrEvent } from '../kinds/types.js'
 import { podcastGuidPerUrl } from '../utils/uuid.js'
+import { episodeGuid } from './build.js'
 
 export * from './indirizzo.js'
 export * from './build.js'
@@ -435,4 +437,20 @@ export function opmlPerFeed(dati: { titolo: string; urlFeed: string; sito?: stri
     '</opml>',
     '',
   ].join('\n')
+}
+
+/**
+ * The episodes of the published feed that a new one would no longer contain.
+ *
+ * A static feed is rebuilt from the events the relays return at that moment.
+ * Public relays do not always keep podcast events: if one has lost an
+ * episode, publishing the rebuilt feed would make every app drop it. Compared
+ * by GUID, which is what the apps know an episode by.
+ */
+export function episodiCheSparirebbero(
+  pubblicato: Pick<RiassuntoFeed, 'episodi'>,
+  nuovo: { episodes: readonly NostrEvent[] },
+): EpisodioFeed[] {
+  const nelNuovo = new Set(nuovo.episodes.map(episodeGuid))
+  return pubblicato.episodi.filter((e) => e.id !== null && !nelNuovo.has(e.id))
 }

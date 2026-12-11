@@ -24,13 +24,29 @@ import { podcastGuidPerUrl } from '../utils/uuid.js'
  *
  * The rules shared with the service (see the service's docstrings):
  * one episode per GUID, the newest version whole; ordered by `published_at`,
- * else `created_at`, newest first; the cut keeps the newest by publication
+ * else `created_at`, newest first; a cut, when asked for, keeps the newest by publication
  * date; nothing is invented — no category, duration or owner the events do not
  * declare.
  */
 
 export const FEED_GENERATOR = 'NostrMediaClient'
-export const FEED_MAX_EPISODES = 1000
+
+/**
+ * The OP3 download-measurement prefix (https://op3.dev): players fetch the
+ * audio through it, it counts the download and redirects to the file. An
+ * https source loses its scheme, as OP3 documents; an http one keeps it.
+ */
+export const OP3_PREFIX = 'https://op3.dev/e/'
+export function op3Url(url: string): string {
+  if (url.startsWith(OP3_PREFIX)) return url
+  return OP3_PREFIX + url.replace(/^https:\/\//i, '')
+}
+/** The file behind an OP3 address: the inverse of `op3Url`. */
+export function senzaOp3(url: string): string {
+  if (!url.startsWith(OP3_PREFIX)) return url
+  const resto = url.slice(OP3_PREFIX.length)
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(resto) ? resto : `https://${resto}`
+}
 const NJUMP = 'https://njump.me/'
 const MAX_CATEGORIES = 3
 const LANG = /^[a-zA-Z]{2}(-[a-zA-Z]{2,8})?$/
@@ -62,7 +78,14 @@ export interface BuildFeedInput {
   relayHints?: readonly string[]
   /** Markdown → HTML for `content:encoded`. Without it the description is used. */
   markdownToHtml?: (markdown: string) => string
+  /**
+   * A cap on the episodes, the oldest dropped. None by default: a show with
+   * 1700 episodes keeps them all — leaving some out would make players
+   * remove them.
+   */
   maxEpisodes?: number
+  /** Put the OP3 measurement prefix in front of every audio address. */
+  op3?: boolean
 }
 
 export interface BuiltFeed {
@@ -73,7 +96,7 @@ export interface BuiltFeed {
   skipped: number
   /** Older versions of an episode, dropped for the newest one with the same GUID. */
   duplicates: number
-  /** Episodes past the limit, the oldest by publication date. */
+  /** Episodes past the cap, when one was asked for: the oldest by publication date. */
   truncated: number
   podcastGuid: string
 }
@@ -237,6 +260,9 @@ function valueBlock(e: NostrEvent, indent: string): string {
 
 // ── selection ───────────────────────────────────────────────────────────────
 
+/** The GUID an episode has in the feed: the NIP-73 one when pinned, else the event's id. */
+export const episodeGuid = (e: NostrEvent): string => nip73(e, 'podcast:item:guid:') ?? e.id
+
 /**
  * One event per episode GUID: among events with the same NIP-73
  * `podcast:item:guid`, the newest `created_at` wins, whole — never merged
@@ -267,7 +293,7 @@ export function latestPerGuid(events: readonly NostrEvent[]): {
 export async function buildPodcastFeed(input: BuildFeedInput): Promise<BuiltFeed> {
   const { card, pubkey } = input
   const lengths = input.enclosureLengths ?? new Map<string, number | null>()
-  const max = input.maxEpisodes ?? FEED_MAX_EPISODES
+  const max = input.maxEpisodes ?? Number.POSITIVE_INFINITY
 
   const own = input.episodes.filter((e) => e.kind === 54 && e.pubkey === pubkey)
   const { episodes: unique, duplicates } = latestPerGuid(own)
@@ -366,7 +392,9 @@ export async function buildPodcastFeed(input: BuildFeedInput): Promise<BuiltFeed
   }
 
   for (const e of chosen)
-    out.push(item(e, pubkey, lengths, input.relayHints ?? [], input.markdownToHtml))
+    out.push(
+      item(e, pubkey, lengths, input.relayHints ?? [], input.markdownToHtml, input.op3 === true),
+    )
 
   if (skipped) out.push(`    <!-- skipped: ${skipped} without audio -->\n`)
   if (duplicates) out.push(`    <!-- duplicates dropped: ${duplicates} -->\n`)
@@ -382,6 +410,7 @@ function item(
   lengths: ReadonlyMap<string, number | null>,
   relayHints: readonly string[],
   markdownToHtml: ((md: string) => string) | undefined,
+  op3 = false,
 ): string {
   const title = firstTag(e, 'title') ?? ''
   const description = firstTag(e, 'description') ?? ''
@@ -389,6 +418,7 @@ function item(
   const sources = audioSources(e)
   const [url, mime] = sources[0] as [string, string]
   const length = lengths.get(url) ?? null
+  const servedUrl = op3 ? op3Url(url) : url
   const nevent = neventEncode({ id: e.id, relays: [...relayHints], author: pubkey, kind: e.kind })
 
   const body = (e.content ?? '').trim()
@@ -399,14 +429,14 @@ function item(
   out.push(tag('title', title, ind))
   out.push(tag('description', description, ind))
   if (html) out.push(`${ind}<content:encoded>${cdata(html)}</content:encoded>\n`)
-  const guid = nip73(e, 'podcast:item:guid:') ?? e.id
+  const guid = episodeGuid(e)
   out.push(`${ind}<guid isPermaLink="false">${escapeXml(guid)}</guid>\n`)
   out.push(tag('pubDate', rfc822(publicationTime(e)), ind))
   out.push(tag('link', `${NJUMP}${nevent}`, ind))
   if (image) out.push(`${ind}<itunes:image href=${attr(image)}/>\n`)
   if (length === null)
     out.push(`${ind}<!-- unknown length: the file's size could not be read -->\n`)
-  out.push(`${ind}<enclosure url=${attr(url)} type=${attr(mime)} length="${length ?? 0}"/>\n`)
+  out.push(`${ind}<enclosure url=${attr(servedUrl)} type=${attr(mime)} length="${length ?? 0}"/>\n`)
   const seconds = (firstTag(e, 'duration') ?? '').trim()
   if (/^\d+$/.test(seconds)) out.push(`${ind}<itunes:duration>${seconds}</itunes:duration>\n`)
   if (isExplicit(e)) out.push(`${ind}<itunes:explicit>true</itunes:explicit>\n`)

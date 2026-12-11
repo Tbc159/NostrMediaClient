@@ -717,5 +717,56 @@
       "distribution": "Distribution",
       "import": "Import"
     }
+  },
+  "feed": {
+    "title": "RSS feed on nsite (NIP-5A)",
+    "subtitle": "Built by NostrPad from your podcast's events and published as a static file on your key's site: any NIP-5A gateway serves it.",
+    "signInFirst": "Sign in with the podcast’s key to publish its feed.",
+    "addressIsThePodcast": "The address you give to podcast apps is the podcast: changing it later is a move (itunes:new-feed-url, for weeks). Decide before submitting it anywhere — the gateway's address below, or a name of your own in front of it.",
+    "path": "Path on your site",
+    "pathHint": "/feed.xml, or /<show-name>/feed.xml if this key's site hosts more than one feed.",
+    "addressLabel": "Feed address on the gateway",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "noGateway": "No NIP-5A gateway is configured, or the path is not valid.",
+    "op3On": "Download measurement (OP3) is on: the audio addresses get the op3.dev prefix.",
+    "op3Off": "Download measurement (OP3) is off. You can turn it on in",
+    "prepare": "Prepare the feed",
+    "publish": "Upload and sign the site",
+    "check": "Check what the gateway will serve",
+    "lost": {
+      "title": "{n} episodes of the published feed are missing: publishing is blocked.",
+      "explain": "The feed is rebuilt from the events the relays return now, and they did not return these. Publishing it would make every podcast app remove them. Find them, or put them back, first.",
+      "search": "1 · Search other relays",
+      "searchHint": "If the episodes are still on another relay, the same signed events are copied to your write relays: nothing is signed again.",
+      "relays": "Relays to search, one per line",
+      "searchButton": "Search and copy them back",
+      "restore": "2 · Restore them from the published feed",
+      "restoreHint": "A new episode event for each, built from the published feed: same GUID, date, notes and audio file, so the apps see the episode they already had. Each one is signed.",
+      "restoreButton": "Restore {n} episodes",
+      "outcome": "Found on other relays: {found}. Restored from the feed: {restored}.",
+      "failed": "Not recovered: {list}."
+    },
+    "summary": {
+      "episodes": "{n} episodes in the feed",
+      "skipped": "{n} without audio left out",
+      "duplicates": "{n} older versions dropped",
+      "upToDate": "Your site already serves exactly this feed: nothing to sign.",
+      "siteExists": "Your site exists and will keep its other files; only {path} changes.",
+      "newSite": "Your key has no site yet: this creates it."
+    },
+    "heavy": "The feed weighs {size}: large feeds load slowly in the apps and some refuse them. Nothing is cut — every episode stays in.",
+    "unknownLengths": "{n} audio files did not tell their size to the browser (their server sends no CORS headers): they go in with length=\"0\", which some apps reject.",
+    "guidWritten": "The show's identity ({guid}) is now written in the podcast card: it no longer depends on the feed's address.",
+    "showXml": "Show the XML",
+    "uploadedTo": "Feed file on: {servers}. Manifest sent to: {relays}.",
+    "checked": "The manifest of {when} maps {path} to {hash}…",
+    "cache": "The gateway caches files for up to an hour: a feed just republished can take that long to show up at its address.",
+    "domain": {
+      "title": "Use a domain of your own",
+      "explain": "A gateway only recognises <npub>.gateway names, so a plain CNAME is not enough: a reverse proxy on your server has to ask the gateway with its name. Then https://podcast.example.com/feed.xml is yours for good, and the gateway behind it can be swapped without telling any app.",
+      "proxyNotRedirect": "Proxy, never redirect: with a 301 the apps would store the gateway's address. Once it works, set it as the feed's stable address in the podcast card, so the feed calls itself by that name."
+    }
   }
 }

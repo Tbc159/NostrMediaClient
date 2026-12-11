@@ -717,5 +717,56 @@
       "distribution": "Distribuzione",
       "import": "Import"
     }
+  },
+  "feed": {
+    "title": "Feed RSS su nsite (NIP-5A)",
+    "subtitle": "Costruito da NostrPad con gli eventi del tuo podcast e pubblicato come file statico sul sito della tua chiave: lo serve qualsiasi gateway NIP-5A.",
+    "signInFirst": "Accedi con la chiave del podcast per pubblicarne il feed.",
+    "addressIsThePodcast": "L’indirizzo che dai alle app di podcast è il podcast: cambiarlo dopo è un trasloco (itunes:new-feed-url, per settimane). Decidi prima di inviarlo da qualche parte: l’indirizzo del gateway qui sotto, o un nome tuo davanti.",
+    "path": "Percorso sul tuo sito",
+    "pathHint": "/feed.xml, oppure /<nome-show>/feed.xml se il sito di questa chiave ospita più di un feed.",
+    "addressLabel": "Indirizzo del feed sul gateway",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "open": "Apri",
+    "noGateway": "Nessun gateway NIP-5A configurato, oppure il percorso non è valido.",
+    "op3On": "La misura dei download (OP3) è attiva: gli indirizzi audio ricevono il prefisso op3.dev.",
+    "op3Off": "La misura dei download (OP3) è spenta. Puoi attivarla in",
+    "prepare": "Prepara il feed",
+    "publish": "Carica e firma il sito",
+    "check": "Controlla cosa servirà il gateway",
+    "lost": {
+      "title": "Mancano {n} episodi del feed pubblicato: la pubblicazione è bloccata.",
+      "explain": "Il feed si ricostruisce con gli eventi che i relay restituiscono adesso, e questi non sono tornati. Pubblicandolo, tutte le app di podcast li toglierebbero. Prima ritrovali o rimettili.",
+      "search": "1 · Cerca su altri relay",
+      "searchHint": "Se gli episodi sono ancora su un altro relay, gli stessi eventi firmati vengono copiati sui tuoi relay di scrittura: non si firma niente di nuovo.",
+      "relays": "Relay in cui cercare, uno per riga",
+      "searchButton": "Cerca e ricopiali",
+      "restore": "2 · Ripristinali dal feed pubblicato",
+      "restoreHint": "Un nuovo evento per ciascun episodio, costruito dal feed pubblicato: stesso GUID, data, note e file audio, così le app vedono l’episodio che avevano già. Ognuno va firmato.",
+      "restoreButton": "Ripristina {n} episodi",
+      "outcome": "Trovati su altri relay: {found}. Ripristinati dal feed: {restored}.",
+      "failed": "Non recuperati: {list}."
+    },
+    "summary": {
+      "episodes": "{n} episodi nel feed",
+      "skipped": "{n} senza audio esclusi",
+      "duplicates": "{n} versioni precedenti scartate",
+      "upToDate": "Il tuo sito serve già esattamente questo feed: niente da firmare.",
+      "siteExists": "Il tuo sito esiste e conserva gli altri file; cambia solo {path}.",
+      "newSite": "La tua chiave non ha ancora un sito: questo lo crea."
+    },
+    "heavy": "Il feed pesa {size}: i feed grandi si caricano lentamente nelle app e alcune li rifiutano. Non si taglia niente: tutti gli episodi restano.",
+    "unknownLengths": "{n} file audio non hanno comunicato la loro dimensione al browser (il loro server non manda le intestazioni CORS): entrano con length=\"0\", che alcune app rifiutano.",
+    "guidWritten": "L’identità dello show ({guid}) ora è scritta nella scheda del podcast: non dipende più dall’indirizzo del feed.",
+    "showXml": "Mostra l’XML",
+    "uploadedTo": "File del feed su: {servers}. Manifesto inviato a: {relays}.",
+    "checked": "Il manifesto del {when} associa {path} a {hash}…",
+    "cache": "Il gateway conserva i file in cache fino a un’ora: un feed appena ripubblicato può metterci tanto a comparire al suo indirizzo.",
+    "domain": {
+      "title": "Usa un dominio tuo",
+      "explain": "Un gateway riconosce solo i nomi <npub>.gateway, quindi un semplice CNAME non basta: un reverse proxy sul tuo server deve chiedere al gateway con il suo nome. Così https://podcast.esempio.it/feed.xml è tuo per sempre, e il gateway dietro si può cambiare senza avvisare nessuna app.",
+      "proxyNotRedirect": "Proxy, mai redirect: con un 301 le app memorizzerebbero l’indirizzo del gateway. Quando funziona, impostalo come indirizzo stabile del feed nella scheda del podcast, così il feed si chiama con quel nome."
+    }
   }
 }

@@ -382,7 +382,7 @@ export async function leggiFeedEsterno(xml: string, urlSorgente?: string): Promi
     const contenuto = tagIn(b, 'content:encoded') ?? descrizioneItem
     if (html(descrizioneItem) || html(contenuto)) conHtml++
 
-    const guid = tagIn(b, 'guid') || undefined
+    const guidDichiarato = tagIn(b, 'guid') || undefined
     const data = tagIn(b, 'pubDate')
     const istante = data ? Date.parse(data) : Number.NaN
     const enclosure = elementi(b, 'enclosure')[0]
@@ -391,11 +391,17 @@ export async function leggiFeedEsterno(xml: string, urlSorgente?: string): Promi
     const capitoli = elementi(b, 'podcast:chapters').find((e) => e.attr.url)
     const valore = leggiValoreRss(b)
 
-    if (!guid) {
+    /*
+     * Without a GUID the apps know an episode by its audio address. That
+     * address becomes its GUID here: the file can then be copied to Blossom,
+     * and the apps still find the same identifier they used.
+     */
+    const guid = guidDichiarato ?? (enclosure?.attr.url || undefined)
+    if (!guidDichiarato && enclosure?.attr.url) {
       avvisi.push({
         codice: 'senza-guid',
         episodio: titolo,
-        testo: `«${titolo}» non ha un GUID: le app lo riconoscono dall’URL dell’audio. Per non farlo sembrare un episodio nuovo, tieni per lui l’URL originale invece di copiarlo su Blossom.`,
+        testo: `«${titolo}» non ha un GUID: le app lo riconoscono dall’indirizzo dell’audio, che diventa il suo GUID. Così il file si può copiare su Blossom senza che sembri un episodio nuovo.`,
       })
     }
     if (!enclosure?.attr.url) {
