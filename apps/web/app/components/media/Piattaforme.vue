@@ -9,30 +9,40 @@ import {
 } from '@nmc/nostr-core'
 
 /**
- * The podcast platforms, one by one: what is missing for them to accept the
- * feed.
+ * Podcast → Distribution: the platforms chosen, and for each what is missing
+ * for it to accept the feed.
  *
- * They nearly all ask for the same things, but not all of them demand these,
- * and each verifies ownership in its own way. Instead of a generic «invalid
- * feed», here every platform has its checklist computed against the real data
- * — this key's 10154 card, the measured cover, the episodes' formats — and the
- * link to submit the feed at. The data are corrected in the profile; this page
- * says only *which*.
- *
- * It reads the card from the relays, not from the feed: that way it tells the
- * truth even when the feed's service has not yet learnt to read the new tags.
+ * The checklist is computed against the real data — this key's 10154 card,
+ * the measured cover, the episodes' formats — and every missing item has a
+ * «Fix» that leads to its field. Where the show is listed already, the page
+ * says how to move it with the old host's redirect instead of submitting it
+ * again. The choice of platforms stays in this browser.
  */
 
+const { t } = useI18n()
 const identita = useIdentity()
-// Set by the import: episodes of this key still waiting for their files.
-const attesaImport = useState<Record<string, number>>('import-in-attesa-file', () => ({}))
-const episodiInAttesa = computed(() =>
-  identita.pubkey ? (attesaImport.value[identita.pubkey] ?? 0) : 0,
-)
 const esistente = useEventoEsistente()
 const episodi = useEventiPropri([54], { limite: 200 })
-/** Submitting means handing out the feed's address: only the stable one, checked. */
-const stabile = useIndirizzoStabile()
+/*
+ * The platforms the creator wants: only theirs are checked. The feed stays
+ * public, and any app can read it anyway.
+ */
+const SCELTE = 'nostrpad:platforms'
+const scelte = ref<string[]>(PIATTAFORME.map((p) => p.id))
+onMounted(() => {
+  try {
+    const salvate = JSON.parse(localStorage.getItem(SCELTE) ?? 'null') as unknown
+    if (Array.isArray(salvate)) scelte.value = salvate.filter((x) => typeof x === 'string')
+  } catch {
+    // A broken value: back to all of them.
+  }
+})
+function alterna(id: string): void {
+  scelte.value = scelte.value.includes(id)
+    ? scelte.value.filter((x) => x !== id)
+    : [...scelte.value, id]
+  localStorage.setItem(SCELTE, JSON.stringify(scelte.value))
+}
 
 const scheda = ref<PodcastMetadataParsed | null>(null)
 const copertina = ref<MisureCopertina | null>(null)
@@ -93,23 +103,41 @@ const perPiattaforme = computed<SchedaPerPiattaforme>(() => ({
 }))
 
 const esiti = computed(() =>
-  PIATTAFORME.map((p) => ({
+  PIATTAFORME.filter((p) => scelte.value.includes(p.id)).map((p) => ({
     piattaforma: p,
     esito: verificaPiattaforma(p, perPiattaforme.value, copertina.value),
   })),
 )
 
-onMounted(() => {
-  void carica()
-  void stabile.caricaDallaScheda()
-})
+/** The address the apps get: the card's stable one, chosen in the Feed tab. */
+const indirizzo = computed(() => scheda.value?.feedUrl ?? null)
+
+onMounted(() => void carica())
 watch(
   () => identita.pubkey,
-  () => {
-    void carica()
-    void stabile.caricaDallaScheda()
-  },
+  () => void carica(),
 )
+
+/** Where «Fix» leads for a requirement. */
+function dove(requisito: string): string {
+  return requisito === 'episodio-mp3' ? '/podcast/episodes' : `/podcast/show#fix-${requisito}`
+}
+
+/** A failed item in the interface's language. */
+function perche(v: {
+  requisito: string
+  motivo?: string
+  dati?: Record<string, string | number>
+}): string {
+  if (v.motivo === 'missing') return t(`platforms.missing.${v.requisito}`)
+  if (v.motivo === 'cover-shape') {
+    return t('platforms.why.cover-shape', {
+      ...v.dati,
+      shape: t(`platforms.shape.${String(v.dati?.shape ?? '')}`),
+    })
+  }
+  return t(`platforms.why.${v.motivo ?? 'unknown'}`, v.dati ?? {})
+}
 
 /*
  * The platforms where the show already is.
@@ -141,7 +169,7 @@ watch(
 )
 const dataYoutubeLeggibile = computed(() =>
   dataYoutube.value
-    ? new Date(`${dataYoutube.value}T00:00:00Z`).toLocaleDateString('it-IT', {
+    ? new Date(`${dataYoutube.value}T00:00:00Z`).toLocaleDateString(linguaDate(), {
         dateStyle: 'long',
         timeZone: 'UTC',
       })
@@ -149,176 +177,155 @@ const dataYoutubeLeggibile = computed(() =>
 )
 
 /** A short label for a satisfied requirement. */
-const NOMI_REQUISITI: Record<string, string> = {
-  'copertina-quadrata': 'copertina quadrata 1400–3000',
-  categoria: 'categoria',
-  lingua: 'lingua',
-  email: 'email per la verifica',
-  descrizione: 'descrizione',
-  'episodio-mp3': 'episodi in mp3/m4a',
-}
-const nomeRequisito = (r: string): string => NOMI_REQUISITI[r] ?? r
+const nomeRequisito = (r: string): string => t(`platforms.req.${r}`)
 </script>
 
 <template>
-  <BaseCard
-    title="Piattaforme"
-    subtitle="Cosa chiede ciascuna per accettare il feed, calcolato sulla tua scheda e sui tuoi episodi. Si corregge dal profilo."
-  >
-    <div class="flex flex-col gap-4">
-      <BaseAlert v-if="episodiInAttesa" tono="avviso">
-        {{
-          episodiInAttesa === 1
-            ? 'Un episodio importato aspetta il suo file e non è nel feed.'
-            : `${episodiInAttesa} episodi importati aspettano i loro file e non sono nel feed.`
-        }}
-        Completali nell’import prima di sottoporre il feed o di fare il redirect dal vecchio host.
+  <div class="flex flex-col gap-6">
+    <BaseAlert v-if="!identita.pubkey" tono="avviso">{{ t('platforms.needIdentity') }}</BaseAlert>
+
+    <template v-else>
+      <BaseAlert v-if="cercata && !scheda" tono="avviso">
+        {{ t('platforms.noCard') }}
+        <NuxtLink to="/podcast/show" class="underline">{{ t('podcast.tabs.show') }}</NuxtLink>
       </BaseAlert>
-      <BaseAlert v-if="!identita.pubkey" tono="avviso">
-        Serve un’identità: le piattaforme si valutano sulla scheda della chiave che pubblica.
+      <BaseAlert v-else-if="cercata && !indirizzo" tono="avviso">
+        {{ t('platforms.chooseAddress') }}
+        <BaseButton size="sm" class="ml-2" to="/podcast/feed">
+          {{ t('podcast.tabs.feed') }}
+        </BaseButton>
       </BaseAlert>
+      <p v-else-if="indirizzo" class="text-sm text-[var(--testo-tenue)]">
+        {{ t('platforms.address') }}
+        <code class="break-all">{{ indirizzo }}</code>
+      </p>
 
-      <template v-else>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <BaseBadge v-if="caricamento">leggo la scheda…</BaseBadge>
-          <BaseBadge v-else-if="scheda" tono="successo">scheda del podcast trovata</BaseBadge>
-          <BaseBadge v-else-if="cercata" tono="avviso">nessuna scheda del podcast</BaseBadge>
-          <BaseBadge v-if="episodi.eventi.value.length">
-            {{ episodi.eventi.value.length }}
-            {{ episodi.eventi.value.length === 1 ? 'episodio' : 'episodi' }}
-          </BaseBadge>
-          <BaseButton size="sm" variant="fantasma" :loading="caricamento" @click="carica">
-            Aggiorna
-          </BaseButton>
-        </div>
-
-        <BaseAlert
-          v-if="cercata && scheda && !stabile.pronto.value && stabile.stato.value !== 'in-verifica'"
-          tono="avviso"
-        >
-          Prima di sottoporre il feed serve il suo indirizzo stabile, verificato: è quello che le
-          piattaforme ricorderanno per sempre.
-          <NuxtLink to="/podcast/show" class="underline">Impostalo dal profilo</NuxtLink>
-        </BaseAlert>
-
-        <BaseAlert v-if="cercata && !scheda" tono="avviso">
-          Senza la scheda del podcast (kind 10154) nessuna piattaforma ha un canale da mostrare.
-          <NuxtLink to="/podcast/show" class="underline">Compilala dal profilo.</NuxtLink>
-        </BaseAlert>
-
-        <ul class="grid gap-3 sm:grid-cols-2">
-          <li
-            v-for="{ piattaforma, esito } in esiti"
-            :key="piattaforma.id"
-            class="superficie flex flex-col gap-2 rounded-lg border p-3"
+      <div class="flex flex-col gap-2">
+        <p class="font-semibold">{{ t('platforms.where') }}</p>
+        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('platforms.where')">
+          <button
+            v-for="p in PIATTAFORME"
+            :key="p.id"
+            type="button"
+            class="chip"
+            :class="{ on: scelte.includes(p.id) }"
+            :aria-pressed="scelte.includes(p.id)"
+            @click="alterna(p.id)"
           >
-            <div class="flex flex-wrap items-center gap-2">
-              <strong class="text-sm">{{ piattaforma.nome }}</strong>
-              <BaseBadge v-if="esito.urlShow" tono="accento">già distribuito</BaseBadge>
-              <BaseBadge :tono="esito.pronta ? 'successo' : 'avviso'">
-                {{
-                  esito.pronta ? 'pronta' : `${esito.voci.filter((v) => !v.ok).length} da sistemare`
-                }}
-              </BaseBadge>
-            </div>
+            {{ p.nome }}
+          </button>
+        </div>
+        <p class="text-sm text-[var(--testo-tenue)]">
+          {{ t('platforms.whereHint') }}
+          <BaseButton size="sm" variant="fantasma" :loading="caricamento" @click="carica">
+            {{ t('platforms.refresh') }}
+          </BaseButton>
+        </p>
+      </div>
 
-            <template v-if="esito.urlShow">
-              <div v-if="piattaforma.id === 'youtube'" class="flex flex-col gap-1 text-xs">
-                <p>
-                  In YouTube Studio scollega il vecchio feed e collega quello nuovo. Come punto di
-                  partenza scegli gli episodi pubblicati
-                  <strong v-if="dataYoutubeLeggibile">dopo il {{ dataYoutubeLeggibile }}:</strong>
-                  <template v-else>dopo l’ultimo che YouTube ha già:</template>
-                  quelli prima sono già video, e importarli di nuovo li raddoppierebbe.
-                </p>
-                <label class="flex items-center gap-2">
-                  Data di partenza
-                  <input
-                    v-model="dataYoutube"
-                    type="date"
-                    class="superficie rounded-md border px-2 py-1"
-                  />
-                </label>
-                <p class="text-[var(--testo-tenue)]">
-                  Proposta dall’episodio importato più recente: cambiala se su YouTube lo show era
-                  rimasto indietro. NMC non ha accesso a Studio, questa è una guida.
-                </p>
-              </div>
-              <p v-else class="text-xs">
-                Segue il redirect dal vecchio host:
-                <strong>non risottomettere,</strong>
-                avresti lo show due volte. Dopo il trasloco, apri lo show e controlla che ci siano
-                tutti gli episodi.
+      <ul class="grid gap-4 md:grid-cols-2">
+        <li v-for="{ piattaforma, esito } in esiti" :key="piattaforma.id" class="plat">
+          <div class="flex flex-wrap items-center gap-2">
+            <strong class="text-lg">{{ piattaforma.nome }}</strong>
+            <BaseBadge v-if="esito.urlShow" tono="accento">{{ t('platforms.listed') }}</BaseBadge>
+            <BaseBadge v-else :tono="esito.pronta ? 'successo' : 'avviso'">
+              {{
+                esito.pronta
+                  ? t('platforms.ready')
+                  : t('platforms.toFix', { n: esito.voci.filter((v) => !v.ok).length })
+              }}
+            </BaseBadge>
+          </div>
+
+          <p class="text-sm text-[var(--testo-tenue)]">
+            {{ t(`platforms.notes.${piattaforma.id}`) }}
+          </p>
+
+          <!-- Already there: the move goes through the old host's redirect. -->
+          <div v-if="esito.urlShow" class="flex flex-col gap-2 text-sm">
+            <template v-if="piattaforma.id === 'youtube'">
+              <p>
+                {{ t('platforms.youtube.move') }}
+                <strong v-if="dataYoutubeLeggibile">
+                  {{ t('platforms.youtube.after', { date: dataYoutubeLeggibile }) }}
+                </strong>
+                <template v-else>{{ t('platforms.youtube.afterLast') }}</template>
               </p>
+              <BaseField v-slot="{ id }" :label="t('platforms.youtube.start')">
+                <BaseDatePicker :id="id" v-model="dataYoutube" />
+              </BaseField>
+              <p class="text-[var(--testo-tenue)]">{{ t('platforms.youtube.guide') }}</p>
             </template>
+            <template v-else>
+              <p>{{ t('platforms.redirect.text') }}</p>
+              <ol class="list-decimal pl-5">
+                <li>{{ t('platforms.redirect.step1') }}</li>
+                <li>{{ t('platforms.redirect.step2', { url: indirizzo ?? '…' }) }}</li>
+                <li>{{ t('platforms.redirect.step3') }}</li>
+              </ol>
+            </template>
+          </div>
 
-            <p v-if="piattaforma.nota" class="text-xs text-[var(--testo-tenue)]">
-              {{ piattaforma.nota }}
-            </p>
-
-            <ul class="flex flex-col gap-1 text-xs">
-              <li
-                v-for="v in esito.voci"
-                :key="v.requisito"
-                class="flex items-start gap-1.5"
-                :class="v.ok ? 'text-[var(--testo-tenue)]' : ''"
+          <ul class="flex flex-col gap-1 text-sm">
+            <li
+              v-for="v in esito.voci"
+              :key="v.requisito"
+              class="flex items-start gap-2"
+              :class="v.ok ? 'text-[var(--testo-tenue)]' : ''"
+            >
+              <span
+                aria-hidden="true"
+                :class="v.ok ? 'text-[var(--successo)]' : 'text-[var(--avviso)]'"
               >
-                <span aria-hidden="true">{{ v.ok ? '✓' : '✗' }}</span>
-                <span>
-                  <template v-if="v.ok">{{ nomeRequisito(v.requisito) }}</template>
-                  <template v-else>
-                    {{ v.testo }}
-                    <NuxtLink
-                      v-if="v.requisito !== 'episodio-mp3'"
-                      to="/podcast/show"
-                      class="underline"
-                    >
-                      → profilo
-                    </NuxtLink>
-                    <NuxtLink v-else to="/media/audio" class="underline">→ Audio</NuxtLink>
-                  </template>
-                </span>
-              </li>
-            </ul>
-
-            <p class="text-xs text-[var(--testo-tenue)]">
-              <strong>Proprietà:</strong>
-              {{ piattaforma.verificaProprieta }}
-            </p>
-
-            <div class="mt-auto flex flex-wrap gap-2 pt-1">
-              <BaseButton
-                v-if="stabile.pronto.value && !esito.urlShow"
-                size="sm"
-                :to="piattaforma.sottoponiSu"
-                target="_blank"
-              >
-                Sottoponi su {{ piattaforma.nome }}
+                {{ v.ok ? '✓' : '!' }}
+              </span>
+              <span class="flex-1">{{ v.ok ? nomeRequisito(v.requisito) : perche(v) }}</span>
+              <BaseButton v-if="!v.ok" size="sm" :to="dove(v.requisito)">
+                {{ t('platforms.fix') }}
               </BaseButton>
-              <BaseButton
-                v-if="esito.urlShow"
-                size="sm"
-                variant="fantasma"
-                :to="esito.urlShow"
-                target="_blank"
-              >
-                Apri lo show
-              </BaseButton>
-              <NuxtLink v-else to="/podcast/show" class="self-center text-xs underline">
-                aggiungi il link dello show fra i siti
-              </NuxtLink>
-            </div>
-          </li>
+            </li>
+          </ul>
 
-          <li class="superficie flex flex-col gap-2 rounded-lg border p-3">
-            <strong class="text-sm">Lettori RSS</strong>
-            <p class="text-xs text-[var(--testo-tenue)]">
-              Overcast, Pocket Casts, AntennaPod, Podcast Addict e simili: seguono l’URL del feed
-              direttamente, senza directory. Basta l’indirizzo qui sopra, o l’OPML.
-            </p>
-          </li>
-        </ul>
-      </template>
-    </div>
-  </BaseCard>
+          <p class="text-sm text-[var(--testo-tenue)]">
+            <strong>{{ t('platforms.ownership') }}</strong>
+            {{ t(`platforms.owner.${piattaforma.id}`) }}
+          </p>
+
+          <div class="mt-auto flex flex-wrap gap-2 pt-1">
+            <BaseButton
+              v-if="!esito.urlShow"
+              size="sm"
+              variant="primario"
+              :disabled="!indirizzo"
+              :to="indirizzo ? piattaforma.sottoponiSu : undefined"
+              target="_blank"
+            >
+              {{ t('platforms.submit', { name: piattaforma.nome }) }}
+            </BaseButton>
+            <BaseButton v-else size="sm" :to="esito.urlShow" target="_blank">
+              {{ t('platforms.openShow') }}
+            </BaseButton>
+          </div>
+        </li>
+
+        <li class="plat">
+          <strong class="text-lg">{{ t('platforms.rss.title') }}</strong>
+          <p class="text-sm text-[var(--testo-tenue)]">{{ t('platforms.rss.text') }}</p>
+        </li>
+      </ul>
+    </template>
+  </div>
 </template>
+
+<style scoped>
+.plat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+  box-shadow: var(--ombra);
+}
+</style>

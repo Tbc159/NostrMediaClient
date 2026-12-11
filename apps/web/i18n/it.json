@@ -1218,5 +1218,80 @@
       "senza-audio": "«{episode}» non ha un audio (enclosure): non può diventare un episodio e verrà saltato.",
       "html-descrizioni": "{n} episodi hanno descrizioni in HTML: diventano testo semplice (YouTube rifiuta l’HTML) e le note passano in Markdown."
     }
+  },
+  "platforms": {
+    "needIdentity": "Serve un’identità: le piattaforme si valutano sulla scheda della chiave che pubblica.",
+    "noCard": "Senza la scheda del podcast (kind 10154) nessuna piattaforma ha un canale da mostrare. Compilala:",
+    "chooseAddress": "Scegli prima l’indirizzo del feed: ogni piattaforma tiene l’indirizzo che le dai.",
+    "address": "L’indirizzo che invii:",
+    "where": "Dove vuoi il podcast?",
+    "whereHint": "Qui sotto si controllano solo le piattaforme scelte. Il feed resta pubblico: qualunque app può comunque leggerlo.",
+    "refresh": "Ricontrolla",
+    "listed": "già presente",
+    "ready": "pronta",
+    "toFix": "{n} da sistemare",
+    "fix": "Risolvi",
+    "ownership": "Proprietà:",
+    "submit": "Invia a {name}",
+    "openShow": "Apri lo show",
+    "redirect": {
+      "text": "Lo show c’è già: non inviarlo di nuovo, lo avresti due volte. Spostalo con un redirect dal vecchio host:",
+      "step1": "Sul vecchio host imposta un redirect (spesso si chiama «sposta», «301» o «nuovo URL del feed»).",
+      "step2": "Fallo puntare a {url}.",
+      "step3": "Tieni l’account del vecchio host per qualche settimana, finché le app lo hanno seguito; poi apri lo show qui e controlla che ci siano tutti gli episodi."
+    },
+    "youtube": {
+      "move": "In YouTube Studio scollega il vecchio feed e collega quello nuovo. Come punto di partenza scegli gli episodi pubblicati",
+      "after": "dopo il {date}:",
+      "afterLast": "dopo l’ultimo che YouTube ha già:",
+      "start": "Data di partenza",
+      "guide": "Proposta dall’episodio importato più recente: cambiala se su YouTube lo show era rimasto indietro. NostrPad non ha accesso a Studio: questa è una guida."
+    },
+    "rss": {
+      "title": "Lettori RSS",
+      "text": "Overcast, Pocket Casts, AntennaPod, Podcast Addict e simili seguono l’indirizzo del feed direttamente, senza directory: basta l’indirizzo qui sopra."
+    },
+    "req": {
+      "copertina-quadrata": "copertina quadrata 1400–3000 px",
+      "categoria": "categoria",
+      "lingua": "lingua",
+      "email": "email per la verifica",
+      "descrizione": "descrizione",
+      "episodio-mp3": "episodi in mp3/m4a"
+    },
+    "missing": {
+      "copertina-quadrata": "manca la copertina",
+      "categoria": "manca la categoria",
+      "lingua": "manca la lingua",
+      "email": "manca l’email: è lì che arriva la verifica",
+      "descrizione": "manca la descrizione"
+    },
+    "why": {
+      "no-cover": "manca la copertina",
+      "cover-unreadable": "la copertina non si può misurare: controlla l’indirizzo",
+      "cover-shape": "copertina {size}: {shape} (serve un quadrato da {min} a {max} px)",
+      "no-episodes": "ancora nessun episodio pubblicato",
+      "not-mp3": "{n} episodi non in mp3/m4a ({types})",
+      "unknown": "da controllare"
+    },
+    "shape": {
+      "not-square": "non è quadrata",
+      "small": "troppo piccola",
+      "big": "troppo grande"
+    },
+    "notes": {
+      "podcastindex": "La directory aperta da cui leggono Fountain, Podverse, Castamatic e altre. Va per prima: senza, quelle app non conoscono il podcast.",
+      "apple": "Da qui leggono anche Overcast, Pocket Casts, Castro e Podcast Addict.",
+      "spotify": "Spotify legge il feed e verifica la proprietà via email.",
+      "amazon": "Vale anche per Audible.",
+      "youtube": "Trasforma ogni episodio in un video con la copertina fissa: per questo la vuole quadrata."
+    },
+    "owner": {
+      "podcastindex": "Nessuna: indicizza qualunque feed valido.",
+      "apple": "Un account Apple in Podcasts Connect. L’email nel feed non è obbligatoria.",
+      "spotify": "Manda un codice all’email nel feed (itunes:email): senza, non si può inviare.",
+      "amazon": "Manda una verifica all’email nel feed.",
+      "youtube": "Manda un codice all’email nel feed (itunes:email)."
+    }
   }
 }

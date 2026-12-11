@@ -120,6 +120,13 @@ export interface VoceChecklist {
   ok: boolean
   /** What is missing, in words; empty when ok. The UI shows it, so it stays Italian. */
   testo: string
+  /**
+   * Why it fails, as a code an interface can word in its own language:
+   * `no-cover`, `cover-unreadable`, `cover-shape`, `missing`, `no-episodes`,
+   * `not-mp3`; with the values in `dati`.
+   */
+  motivo?: string
+  dati?: Record<string, string | number>
 }
 
 export interface EsitoPiattaforma {
@@ -165,9 +172,16 @@ export function verificaPiattaforma(
   const voci: VoceChecklist[] = piattaforma.requisiti.map((r): VoceChecklist => {
     switch (r) {
       case 'copertina-quadrata': {
-        if (!scheda.image) return { requisito: r, ok: false, testo: 'manca la copertina' }
+        if (!scheda.image) {
+          return { requisito: r, ok: false, testo: 'manca la copertina', motivo: 'no-cover' }
+        }
         if (!copertina) {
-          return { requisito: r, ok: false, testo: 'copertina non misurabile: controlla l’URL' }
+          return {
+            requisito: r,
+            ok: false,
+            testo: 'copertina non misurabile: controlla l’URL',
+            motivo: 'cover-unreadable',
+          }
         }
         if (copertinaConforme(copertina)) return { requisito: r, ok: true, testo: '' }
         const forma =
@@ -180,28 +194,50 @@ export function verificaPiattaforma(
           requisito: r,
           ok: false,
           testo: `copertina ${copertina.larghezza}×${copertina.altezza}: ${forma} (serve un quadrato da ${COPERTINA_MIN} a ${COPERTINA_MAX})`,
+          motivo: 'cover-shape',
+          dati: {
+            size: `${copertina.larghezza}×${copertina.altezza}`,
+            shape:
+              copertina.larghezza !== copertina.altezza
+                ? 'not-square'
+                : copertina.larghezza < COPERTINA_MIN
+                  ? 'small'
+                  : 'big',
+            min: COPERTINA_MIN,
+            max: COPERTINA_MAX,
+          },
         }
       }
       case 'categoria':
         return scheda.categories?.length
           ? { requisito: r, ok: true, testo: '' }
-          : { requisito: r, ok: false, testo: 'manca la categoria' }
+          : { requisito: r, ok: false, testo: 'manca la categoria', motivo: 'missing' }
       case 'lingua':
         return scheda.language
           ? { requisito: r, ok: true, testo: '' }
-          : { requisito: r, ok: false, testo: 'manca la lingua' }
+          : { requisito: r, ok: false, testo: 'manca la lingua', motivo: 'missing' }
       case 'email':
         return scheda.email
           ? { requisito: r, ok: true, testo: '' }
-          : { requisito: r, ok: false, testo: 'manca l’email: è lì che arriva la verifica' }
+          : {
+              requisito: r,
+              ok: false,
+              testo: 'manca l’email: è lì che arriva la verifica',
+              motivo: 'missing',
+            }
       case 'descrizione':
         return scheda.description?.trim()
           ? { requisito: r, ok: true, testo: '' }
-          : { requisito: r, ok: false, testo: 'manca la descrizione' }
+          : { requisito: r, ok: false, testo: 'manca la descrizione', motivo: 'missing' }
       case 'episodio-mp3': {
         const mime = scheda.mimeEpisodi ?? []
         if (mime.length === 0)
-          return { requisito: r, ok: false, testo: 'nessun episodio pubblicato' }
+          return {
+            requisito: r,
+            ok: false,
+            testo: 'nessun episodio pubblicato',
+            motivo: 'no-episodes',
+          }
         const fuori = mime.filter(
           (m) => !MIME_MP3_M4A.includes(m.toLowerCase().split(';')[0] ?? ''),
         )
@@ -210,6 +246,8 @@ export function verificaPiattaforma(
               requisito: r,
               ok: false,
               testo: `${fuori.length} episodi non in mp3/m4a (${[...new Set(fuori)].join(', ')})`,
+              motivo: 'not-mp3',
+              dati: { n: fuori.length, types: [...new Set(fuori)].join(', ') },
             }
           : { requisito: r, ok: true, testo: '' }
       }

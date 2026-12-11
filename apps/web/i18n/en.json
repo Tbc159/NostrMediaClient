@@ -1218,5 +1218,80 @@
       "senza-audio": "«{episode}» has no audio (enclosure): it cannot become an episode and will be skipped.",
       "html-descrizioni": "{n} episodes have HTML descriptions: they become plain text (YouTube refuses HTML) and the notes become Markdown."
     }
+  },
+  "platforms": {
+    "needIdentity": "An identity is needed: the platforms are checked against the card of the key that publishes.",
+    "noCard": "Without the podcast card (kind 10154) no platform has a channel to show. Fill it in:",
+    "chooseAddress": "Choose the feed address first: every platform keeps the address you give it.",
+    "address": "The address you submit:",
+    "where": "Where do you want the podcast?",
+    "whereHint": "Only the platforms you pick are checked below. The feed stays public: any app can still read it.",
+    "refresh": "Check again",
+    "listed": "already listed",
+    "ready": "ready",
+    "toFix": "{n} to fix",
+    "fix": "Fix",
+    "ownership": "Ownership:",
+    "submit": "Submit to {name}",
+    "openShow": "Open the show",
+    "redirect": {
+      "text": "The show is already here: do not submit it again, you would have it twice. Move it with a redirect from the old host:",
+      "step1": "On the old host, set a redirect (often called «move», «301» or «new feed URL»).",
+      "step2": "Point it to {url}.",
+      "step3": "Keep the old host account for a few weeks, until the apps have followed it; then open the show here and check that every episode is there."
+    },
+    "youtube": {
+      "move": "In YouTube Studio, unlink the old feed and link the new one. As the starting point choose the episodes published",
+      "after": "after {date}:",
+      "afterLast": "after the last one YouTube already has:",
+      "start": "Starting date",
+      "guide": "Proposed from the newest imported episode: change it if the show was behind on YouTube. NostrPad has no access to Studio: this is a guide."
+    },
+    "rss": {
+      "title": "RSS players",
+      "text": "Overcast, Pocket Casts, AntennaPod, Podcast Addict and the like follow the feed's address directly, without a directory: the address above is enough."
+    },
+    "req": {
+      "copertina-quadrata": "square cover 1400–3000 px",
+      "categoria": "category",
+      "lingua": "language",
+      "email": "email for the check",
+      "descrizione": "description",
+      "episodio-mp3": "episodes in mp3/m4a"
+    },
+    "missing": {
+      "copertina-quadrata": "the cover is missing",
+      "categoria": "the category is missing",
+      "lingua": "the language is missing",
+      "email": "the email is missing: the check is sent there",
+      "descrizione": "the description is missing"
+    },
+    "why": {
+      "no-cover": "the cover is missing",
+      "cover-unreadable": "the cover cannot be measured: check its address",
+      "cover-shape": "cover {size}: {shape} (a square from {min} to {max} px is needed)",
+      "no-episodes": "no episode published yet",
+      "not-mp3": "{n} episodes not in mp3/m4a ({types})",
+      "unknown": "to check"
+    },
+    "shape": {
+      "not-square": "not square",
+      "small": "too small",
+      "big": "too large"
+    },
+    "notes": {
+      "podcastindex": "The open directory Fountain, Podverse, Castamatic and others read from. Submit it first: without it, those apps do not know the podcast.",
+      "apple": "Overcast, Pocket Casts, Castro and Podcast Addict read from here too.",
+      "spotify": "Spotify reads the feed and checks ownership by email.",
+      "amazon": "It also covers Audible.",
+      "youtube": "Turns each episode into a video with the fixed cover: that is why it wants it square."
+    },
+    "owner": {
+      "podcastindex": "None: it indexes any valid feed.",
+      "apple": "An Apple account in Podcasts Connect. The email in the feed is not required.",
+      "spotify": "A code is sent to the email in the feed (itunes:email): without it, it cannot be submitted.",
+      "amazon": "A check is sent to the email in the feed.",
+      "youtube": "A code is sent to the email in the feed (itunes:email)."
+    }
   }
 }

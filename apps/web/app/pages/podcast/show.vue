@@ -31,12 +31,30 @@ const identita = useIdentity()
 const profiloProprio = useProfiloProprio()
 const unlock = useUnlock()
 
-onMounted(() => {
+onMounted(async () => {
   if (identita.pubkey) {
-    void caricaPodcast()
     void caricaAutore()
+    await caricaPodcast()
   }
+  vaiAlCampo()
 })
+
+/*
+ * «Fix» on the Distribution tab leads here with the field in the hash
+ * (`#fix-email`): once the card is loaded, the field is brought into view and
+ * focused.
+ */
+const rottaCampo = useRoute()
+function vaiAlCampo(): void {
+  const hash = rottaCampo.hash
+  if (!hash.startsWith('#fix-')) return
+  void nextTick(() => {
+    const el = document.querySelector<HTMLElement>(hash)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.querySelector<HTMLElement>('input, textarea, select')?.focus({ preventScroll: true })
+  })
+}
 watch(
   () => identita.pubkey,
   (pubkey) => {
@@ -608,6 +626,7 @@ const podcastCompleto = computed(
             </BaseField>
 
             <BaseField
+              id="fix-descrizione"
               v-slot="{ id, describedBy }"
               :label="t('show.card.description')"
               required
@@ -623,6 +642,7 @@ const podcastCompleto = computed(
 
             <div class="grid gap-3 sm:grid-cols-2">
               <BaseField
+                id="fix-lingua"
                 v-slot="{ id, describedBy }"
                 :label="t('show.card.language')"
                 :info="t('show.card.languageInfo')"
@@ -635,6 +655,7 @@ const podcastCompleto = computed(
                 />
               </BaseField>
               <BaseField
+                id="fix-email"
                 v-slot="{ id, describedBy }"
                 :label="t('show.card.email')"
                 :info="t('show.card.emailInfo')"
@@ -650,7 +671,7 @@ const podcastCompleto = computed(
             </div>
 
             <!-- ── Categories ── -->
-            <div class="flex flex-col gap-2">
+            <div id="fix-categoria" class="flex flex-col gap-2">
               <p class="font-medium">
                 {{ t('show.card.category') }}
                 <span class="font-normal text-[var(--testo-tenue)]">
@@ -875,7 +896,7 @@ const podcastCompleto = computed(
 
       <!-- ── Side: cover and authorship ── -->
       <div class="flex flex-col gap-6">
-        <BaseCard v-if="!serveSceltaChiave && !altroPodcast">
+        <BaseCard v-if="!serveSceltaChiave && !altroPodcast" id="fix-copertina-quadrata">
           <MediaCopertinaQuadrata
             v-model="podcastImmagine"
             :label="t('show.card.cover')"
