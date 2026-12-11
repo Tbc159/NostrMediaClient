@@ -66,7 +66,7 @@ const preset = [54, 10154]
 
     <p class="text-sm text-[var(--testo-tenue)]">
       {{ t('signatures.askOthers') }}
-      <NuxtLink to="/podcast" class="text-[var(--link)] underline">Podcast</NuxtLink>
+      <NuxtLink to="/podcast/show" class="text-[var(--link)] underline">Podcast</NuxtLink>
     </p>
   </div>
 </template>

@@ -44,6 +44,8 @@ function rottaPerKind(evento: NostrEvent, d: string): string | null {
       // Regular: not editable. A new one can be recomposed, though, from the
       // same files, which are on Blossom already and need no re-uploading.
       return `/media/upload?da=${evento.id}`
+    case 10154:
+      return '/podcast/show'
     default:
       return null
   }

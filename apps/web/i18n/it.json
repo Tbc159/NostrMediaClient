@@ -708,5 +708,14 @@
     "title": "Sblocca la tua chiave",
     "explain": "La tua chiave è salvata cifrata in questo browser. La sua password la sblocca per questa sessione; quello che stavi scrivendo resta com’è.",
     "forDrafts": "Le bozze cifrate hanno bisogno della chiave sbloccata."
+  },
+  "podcast": {
+    "tabs": {
+      "show": "Scheda",
+      "episodes": "Episodi",
+      "feed": "Feed",
+      "distribution": "Distribuzione",
+      "import": "Import"
+    }
   }
 }

@@ -371,11 +371,11 @@ async function publishNewKey(): Promise<void> {
               <AppIcon name="note" />
               {{ t('welcome.ready.write') }}
             </NuxtLink>
-            <NuxtLink to="/podcast" class="go">
+            <NuxtLink to="/podcast/show" class="go">
               <AppIcon name="mic" />
               {{ t('welcome.ready.podcast') }}
             </NuxtLink>
-            <NuxtLink to="/podcast" class="go">
+            <NuxtLink to="/podcast/import" class="go">
               <AppIcon name="wave" />
               {{ t('welcome.ready.import') }}
             </NuxtLink>

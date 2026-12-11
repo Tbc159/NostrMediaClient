@@ -1002,12 +1002,12 @@ onMounted(async () => {
               <template v-if="haSchedaPodcast === false">
                 <strong>Questa chiave non ha ancora una scheda del podcast</strong>
                 (kind 10154): i lettori mostrano gli episodi sotto quella. Si compone dal
-                <NuxtLink to="/profile" class="underline">profilo</NuxtLink>
+                <NuxtLink to="/podcast/show" class="underline">scheda del podcast</NuxtLink>
                 — puoi farlo anche dopo aver pubblicato.
               </template>
               <template v-else>
                 La scheda dello show (kind 10154) si compone dal
-                <NuxtLink to="/profile" class="underline">profilo</NuxtLink>
+                <NuxtLink to="/podcast/show" class="underline">scheda del podcast</NuxtLink>
                 .
               </template>
             </BaseAlert>
@@ -1140,7 +1140,7 @@ onMounted(async () => {
               </span>
               <BaseBadge v-if="bozzaSalvata" tono="successo">
                 bozza salvata ·
-                <NuxtLink to="/podcast" class="underline">le tue bozze</NuxtLink>
+                <NuxtLink to="/podcast/episodes" class="underline">le tue bozze</NuxtLink>
               </BaseBadge>
             </div>
           </div>
@@ -1302,7 +1302,7 @@ onMounted(async () => {
 
           <BaseBadge v-if="bozzaSalvata && formato === 'podcast'" tono="successo">
             bozza salvata ·
-            <NuxtLink to="/podcast" class="underline">le tue bozze</NuxtLink>
+            <NuxtLink to="/podcast/episodes" class="underline">le tue bozze</NuxtLink>
           </BaseBadge>
 
           <PublishProgress :invio="bozza.invio" />

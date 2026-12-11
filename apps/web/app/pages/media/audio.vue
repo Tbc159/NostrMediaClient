@@ -220,7 +220,7 @@ function pubblicaComePodcast(): void {
     type: formatoUscita.value,
   })
   consegna.deposita(file, 'audio')
-  void navigateTo('/podcast')
+  void navigateTo('/podcast/episodes/new')
 }
 
 function scarica(): void {

@@ -708,5 +708,14 @@
     "title": "Unlock your key",
     "explain": "Your key is saved encrypted in this browser. Its password unlocks it for this session; what you were writing stays as it is.",
     "forDrafts": "Encrypted drafts need the key unlocked."
+  },
+  "podcast": {
+    "tabs": {
+      "show": "Show",
+      "episodes": "Episodes",
+      "feed": "Feed",
+      "distribution": "Distribution",
+      "import": "Import"
+    }
   }
 }
