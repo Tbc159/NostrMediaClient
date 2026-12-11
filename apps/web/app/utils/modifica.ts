@@ -27,22 +27,22 @@ export type AzioneEvento =
 function rottaPerKind(evento: NostrEvent, d: string): string | null {
   switch (evento.kind) {
     case 0:
-      return '/profilo'
+      return '/profile'
     case 30023:
     case 30024:
-      return `/articoli/nuovo?d=${encodeURIComponent(d)}`
+      return `/long-articles/new?d=${encodeURIComponent(d)}`
     case 31922:
     case 31923:
-      return `/calendario/nuovo?d=${encodeURIComponent(d)}&kind=${evento.kind}`
+      return `/calendar-events/new?d=${encodeURIComponent(d)}&kind=${evento.kind}`
     case 31925:
-      return `/calendario/rsvp?d=${encodeURIComponent(d)}`
+      return `/calendar-events/rsvp?d=${encodeURIComponent(d)}`
     case 20:
     case 21:
     case 22:
     case 1063:
       // Regular: not editable. A new one can be recomposed, though, from the
       // same files, which are on Blossom already and need no re-uploading.
-      return `/media/nuovo?da=${evento.id}`
+      return `/media/upload?da=${evento.id}`
     default:
       return null
   }

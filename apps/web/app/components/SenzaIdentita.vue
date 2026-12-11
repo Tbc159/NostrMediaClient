@@ -11,7 +11,7 @@ defineProps<{ cosa: string }>()
         <strong>{{ cosa }}</strong>
         che hai pubblicato tu. Serve un’identità per sapere quali sono.
       </p>
-      <BaseButton to="/impostazioni" variant="primario">Accedi</BaseButton>
+      <BaseButton to="/settings" variant="primario">Accedi</BaseButton>
     </div>
   </BaseCard>
 </template>

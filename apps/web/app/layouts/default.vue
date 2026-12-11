@@ -14,15 +14,15 @@ useSincronizzazione()
 onMounted(() => identita.ripristina())
 
 const voci = [
-  { to: '/', label: 'Eventi' },
-  { to: '/scrivi', label: 'Scrivi' },
+  { to: '/all-posts', label: 'Eventi' },
+  { to: '/short-posts', label: 'Scrivi' },
   { to: '/media', label: 'Media' },
-  { to: '/articoli', label: 'Articoli' },
-  { to: '/calendario', label: 'Calendario' },
-  { to: '/profilo', label: 'Profilo' },
-  { to: '/firme', label: 'Firme' },
-  { to: '/diagnostica', label: 'Diagnostica' },
-  { to: '/impostazioni', label: 'Impostazioni' },
+  { to: '/long-articles', label: 'Articoli' },
+  { to: '/calendar-events', label: 'Calendario' },
+  { to: '/profile', label: 'Profilo' },
+  { to: '/tools/signatures', label: 'Firme' },
+  { to: '/tools/diagnostics', label: 'Diagnostica' },
+  { to: '/settings', label: 'Impostazioni' },
 ]
 
 const rotta = useRoute()
@@ -46,7 +46,7 @@ async function cambia(ev: Event): Promise<void> {
   erroreCambio.value = null
   try {
     await identita.cambiaIdentita(scelta)
-    if (identita.modo === 'locale' && !identita.sbloccato) await navigateTo('/impostazioni')
+    if (identita.modo === 'locale' && !identita.sbloccato) await navigateTo('/settings')
   } catch (e) {
     erroreCambio.value = e instanceof Error ? e.message : String(e)
     select.value = identita.pubkey ?? ''
@@ -102,7 +102,7 @@ async function cambia(ev: Event): Promise<void> {
               -->
               <NuxtLink
                 v-if="identita.salvate.length <= 1"
-                to="/profilo"
+                to="/profile"
                 class="max-w-40 truncate text-[var(--testo-tenue)] hover:underline"
                 :title="identita.npub ?? undefined"
               >
@@ -125,7 +125,7 @@ async function cambia(ev: Event): Promise<void> {
                 {{ erroreCambio }}
               </span>
             </template>
-            <BaseButton v-else to="/impostazioni" size="sm" variant="primario">Accedi</BaseButton>
+            <BaseButton v-else to="/settings" size="sm" variant="primario">Accedi</BaseButton>
           </ClientOnly>
         </div>
       </div>

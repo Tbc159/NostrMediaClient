@@ -56,22 +56,35 @@ export default defineNuxtConfig({
   routeRules: {
     '/': { ssr: false },
     '/messages/**': { ssr: false },
-    '/settings/**': { ssr: false },
-    // The diagnostics opens WebSockets to the relays: it has to be client-only.
-    '/diagnostica': { ssr: false },
-    // Composing and the settings touch identities and keys: never in SSR,
-    // where the state would end up serialised in the HTML payload.
-    '/impostazioni': { ssr: false },
-    '/scrivi': { ssr: false },
-    '/calendario/**': { ssr: false },
-    // Media and articles read from the relays and upload to Blossom: all client.
-    // Both forms are needed: `/**` does not cover the route with no segments.
+    // Every private page reads identities, keys or relays: never in SSR, where
+    // the state would end up serialised in the HTML payload. Both forms are
+    // needed: `/**` does not cover the route with no segments.
+    '/welcome': { ssr: false },
+    '/all-posts': { ssr: false },
+    '/short-posts': { ssr: false },
+    '/long-articles': { ssr: false },
+    '/long-articles/**': { ssr: false },
+    '/calendar-events': { ssr: false },
+    '/calendar-events/**': { ssr: false },
     '/media': { ssr: false },
     '/media/**': { ssr: false },
+    '/podcast': { ssr: false },
+    '/podcast/**': { ssr: false },
+    '/profile': { ssr: false },
+    '/tools/**': { ssr: false },
+    '/settings': { ssr: false },
+    '/settings/**': { ssr: false },
+    // The old Italian addresses only redirect, in the browser.
+    '/scrivi': { ssr: false },
     '/articoli': { ssr: false },
     '/articoli/**': { ssr: false },
     '/calendario': { ssr: false },
+    '/calendario/**': { ssr: false },
+    '/audio': { ssr: false },
     '/profilo': { ssr: false },
+    '/firme': { ssr: false },
+    '/diagnostica': { ssr: false },
+    '/impostazioni': { ssr: false },
     /*
      * The public routes: SSR on, for the Open Graph previews.
      *

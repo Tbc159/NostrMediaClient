@@ -111,7 +111,7 @@ function giornoPrecedente(iso: string): string {
     </p>
 
     <template #azioni>
-      <NuxtLink :to="`/calendario/rsvp?a=${encodeURIComponent(coordinata)}`" class="underline">
+      <NuxtLink :to="`/calendar-events/rsvp?a=${encodeURIComponent(coordinata)}`" class="underline">
         Rispondi all’invito →
       </NuxtLink>
     </template>

@@ -296,7 +296,7 @@ const dataLeggibile = (d: Date | null): string =>
       </BaseAlert>
       <BaseAlert v-else-if="!servizio.configurato" tono="avviso">
         Nessun servizio configurato: il feed lo serve il media-manager.
-        <NuxtLink to="/impostazioni" class="underline">Impostazioni</NuxtLink>
+        <NuxtLink to="/settings" class="underline">Impostazioni</NuxtLink>
       </BaseAlert>
 
       <template v-else-if="url">

@@ -219,7 +219,7 @@ function pubblicaComePodcast(): void {
     type: formatoUscita.value,
   })
   consegna.deposita(file, 'audio')
-  void navigateTo('/media/podcast')
+  void navigateTo('/podcast')
 }
 
 function scarica(): void {
@@ -259,7 +259,7 @@ const pesoLeggibile = (b: number): string =>
 
       <BaseAlert v-if="!servizio.configurato" tono="avviso">
         Nessun servizio di elaborazione configurato: senza, questa pagina non può fare nulla.
-        <NuxtLink to="/impostazioni" class="underline">
+        <NuxtLink to="/settings" class="underline">
           Impostazioni → Servizio di elaborazione
         </NuxtLink>
       </BaseAlert>
@@ -278,7 +278,7 @@ const pesoLeggibile = (b: number): string =>
         , su nessun dominio. Dal browser la causa più frequente non è il servizio spento: se questa
         origine non è fra quelle ammesse dal suo CORS, la richiesta viene bloccata prima di partire
         e qui si vede così. Con curl risponderebbe.
-        <NuxtLink to="/impostazioni" class="underline">Controlla indirizzo e chiave</NuxtLink>
+        <NuxtLink to="/settings" class="underline">Controlla indirizzo e chiave</NuxtLink>
       </BaseAlert>
 
       <BaseAlert v-else-if="servizio.salute && !servizio.salute.audio" tono="avviso">
@@ -286,7 +286,7 @@ const pesoLeggibile = (b: number): string =>
         <strong>non espone il dominio audio</strong>
         : il file lo puoi scegliere e riascoltare, ma l’elaborazione fallirà. È l’ambiente a non
         averlo ancora, non una configurazione sbagliata.
-        <NuxtLink to="/impostazioni" class="underline">Controlla il servizio</NuxtLink>
+        <NuxtLink to="/settings" class="underline">Controlla il servizio</NuxtLink>
       </BaseAlert>
 
       <!-- ─────────── 1. The file ─────────── -->

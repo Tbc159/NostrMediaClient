@@ -716,7 +716,7 @@ onMounted(async () => {
       <p class="mt-1 text-sm text-[var(--testo-tenue)]">
         Il file va su un server Blossom. Solo dopo, e solo se vuoi, un evento Nostr ne dichiara
         l’indirizzo. Per un episodio di podcast c’è la scheda
-        <NuxtLink to="/media/podcast" class="underline">Podcast</NuxtLink>
+        <NuxtLink to="/podcast" class="underline">Podcast</NuxtLink>
         .
       </p>
     </div>
@@ -774,14 +774,14 @@ onMounted(async () => {
 
       <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
         {{ identita.motivoNonFirmabile }}
-        <NuxtLink to="/impostazioni" class="underline">Vai alle impostazioni</NuxtLink>
+        <NuxtLink to="/settings" class="underline">Vai alle impostazioni</NuxtLink>
         . Blossom autorizza il caricamento con un evento firmato, quindi senza firma non si carica
         nulla.
       </BaseAlert>
 
       <BaseAlert v-if="!upload.server.value.length" tono="pericolo">
         Nessun server Blossom configurato.
-        <NuxtLink to="/impostazioni" class="underline">Impostane uno</NuxtLink>
+        <NuxtLink to="/settings" class="underline">Impostane uno</NuxtLink>
         .
       </BaseAlert>
     </ClientOnly>
@@ -1002,12 +1002,12 @@ onMounted(async () => {
               <template v-if="haSchedaPodcast === false">
                 <strong>Questa chiave non ha ancora una scheda del podcast</strong>
                 (kind 10154): i lettori mostrano gli episodi sotto quella. Si compone dal
-                <NuxtLink to="/profilo" class="underline">profilo</NuxtLink>
+                <NuxtLink to="/profile" class="underline">profilo</NuxtLink>
                 — puoi farlo anche dopo aver pubblicato.
               </template>
               <template v-else>
                 La scheda dello show (kind 10154) si compone dal
-                <NuxtLink to="/profilo" class="underline">profilo</NuxtLink>
+                <NuxtLink to="/profile" class="underline">profilo</NuxtLink>
                 .
               </template>
             </BaseAlert>
@@ -1140,7 +1140,7 @@ onMounted(async () => {
               </span>
               <BaseBadge v-if="bozzaSalvata" tono="successo">
                 bozza salvata ·
-                <NuxtLink to="/media/podcast" class="underline">le tue bozze</NuxtLink>
+                <NuxtLink to="/podcast" class="underline">le tue bozze</NuxtLink>
               </BaseBadge>
             </div>
           </div>
@@ -1299,7 +1299,7 @@ onMounted(async () => {
 
           <BaseBadge v-if="bozzaSalvata && formato === 'podcast'" tono="successo">
             bozza salvata ·
-            <NuxtLink to="/media/podcast" class="underline">le tue bozze</NuxtLink>
+            <NuxtLink to="/podcast" class="underline">le tue bozze</NuxtLink>
           </BaseBadge>
 
           <PublishProgress :invio="bozza.invio" />

@@ -44,7 +44,7 @@ const nomiKind: Record<number, string> = {
         >
           Aggiorna
         </BaseButton>
-        <BaseButton to="/media/nuovo" variant="primario">Carica</BaseButton>
+        <BaseButton to="/media/upload" variant="primario">Carica</BaseButton>
       </div>
     </div>
 
@@ -65,7 +65,7 @@ const nomiKind: Record<number, string> = {
           <p class="text-sm text-[var(--testo-tenue)]">
             Non hai ancora pubblicato media da questo client.
           </p>
-          <BaseButton to="/media/nuovo" variant="primario">Carica il primo file</BaseButton>
+          <BaseButton to="/media/upload" variant="primario">Carica il primo file</BaseButton>
         </div>
       </BaseCard>
 

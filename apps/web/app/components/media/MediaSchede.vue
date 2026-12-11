@@ -9,7 +9,7 @@
 const schede = [
   { to: '/media', etichetta: 'Carica su Blossom', esatto: false },
   { to: '/media/audio', etichetta: 'Audio', esatto: true },
-  { to: '/media/podcast', etichetta: 'Podcast', esatto: true },
+  { to: '/podcast', etichetta: 'Podcast', esatto: true },
 ]
 
 const rotta = useRoute()

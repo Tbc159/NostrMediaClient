@@ -198,12 +198,12 @@ const nomeRequisito = (r: string): string => NOMI_REQUISITI[r] ?? r
         >
           Prima di sottoporre il feed serve il suo indirizzo stabile, verificato: è quello che le
           piattaforme ricorderanno per sempre.
-          <NuxtLink to="/profilo" class="underline">Impostalo dal profilo</NuxtLink>
+          <NuxtLink to="/profile" class="underline">Impostalo dal profilo</NuxtLink>
         </BaseAlert>
 
         <BaseAlert v-if="cercata && !scheda" tono="avviso">
           Senza la scheda del podcast (kind 10154) nessuna piattaforma ha un canale da mostrare.
-          <NuxtLink to="/profilo" class="underline">Compilala dal profilo.</NuxtLink>
+          <NuxtLink to="/profile" class="underline">Compilala dal profilo.</NuxtLink>
         </BaseAlert>
 
         <ul class="grid gap-3 sm:grid-cols-2">
@@ -268,7 +268,7 @@ const nomeRequisito = (r: string): string => NOMI_REQUISITI[r] ?? r
                   <template v-if="v.ok">{{ nomeRequisito(v.requisito) }}</template>
                   <template v-else>
                     {{ v.testo }}
-                    <NuxtLink v-if="v.requisito !== 'episodio-mp3'" to="/profilo" class="underline">
+                    <NuxtLink v-if="v.requisito !== 'episodio-mp3'" to="/profile" class="underline">
                       → profilo
                     </NuxtLink>
                     <NuxtLink v-else to="/media/audio" class="underline">→ Audio</NuxtLink>
@@ -300,7 +300,7 @@ const nomeRequisito = (r: string): string => NOMI_REQUISITI[r] ?? r
               >
                 Apri lo show
               </BaseButton>
-              <NuxtLink v-else to="/profilo" class="self-center text-xs underline">
+              <NuxtLink v-else to="/profile" class="self-center text-xs underline">
                 aggiungi il link dello show fra i siti
               </NuxtLink>
             </div>
