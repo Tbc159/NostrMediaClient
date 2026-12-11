@@ -21,6 +21,7 @@ export interface FileCaricato {
  * failed upload.
  */
 export function useBlossom() {
+  const { t } = useI18n()
   const identita = useIdentity()
   const config = useClientConfig()
 
@@ -30,13 +31,10 @@ export function useBlossom() {
   /** Why an upload cannot start, or `null` when it can. */
   const motivoNonCaricabile = computed<string | null>(() => {
     if (!identita.puoFirmare) {
-      return (
-        identita.motivoNonFirmabile ??
-        'Serve un’identità che possa firmare: Blossom autorizza il caricamento con un evento firmato.'
-      )
+      return identita.motivoNonFirmabile ?? t('blossom.needSigner')
     }
     if (!primario.value) {
-      return 'Nessun server Blossom configurato. Impostane uno dalle impostazioni.'
+      return t('blossom.noServer')
     }
     return null
   })
@@ -47,7 +45,7 @@ export function useBlossom() {
       return Promise.resolve({
         esito: 'sconosciuto',
         stato: null,
-        motivo: 'Nessun server Blossom configurato.',
+        motivo: t('blossom.noServer'),
       })
     }
     return accettaUpload(primario.value, { peso, mime })

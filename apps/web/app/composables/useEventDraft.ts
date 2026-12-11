@@ -17,6 +17,7 @@ import {
  * three went wrong.
  */
 export function useEventDraft() {
+  const { t } = useI18n()
   const identita = useIdentity()
   const invio = usePublish()
 
@@ -95,7 +96,7 @@ export function useEventDraft() {
    */
   async function firma(firmatario?: Firmatario): Promise<boolean> {
     if (!template.value) {
-      errore.value = 'Nessun evento da firmare.'
+      errore.value = t('compose.nothingToSign')
       return false
     }
     errore.value = null

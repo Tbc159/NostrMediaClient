@@ -95,6 +95,7 @@ export interface NsiteFeedCheck {
  * hash — which is what the gateway will serve.
  */
 export function useNsiteFeed() {
+  const { t } = useI18n()
   const pool = useRelayPool()
   const identity = useIdentity()
   const config = useClientConfig()
@@ -219,7 +220,7 @@ export function useNsiteFeed() {
     uploadedTo.value = []
     publisher.azzera()
     if (!pool || !identity.pubkey) {
-      error.value = 'Sign in with the podcast’s key first.'
+      error.value = t('feed.signInFirst')
       return false
     }
     const pubkey = identity.pubkey
@@ -227,7 +228,7 @@ export function useNsiteFeed() {
     try {
       const path = normalizeNsitePath(rawPath)
       const feedUrl = url(path)
-      if (!feedUrl) throw new Error('No NIP-5A gateway is configured (NUXT_PUBLIC_NSITE_GATEWAY).')
+      if (!feedUrl) throw new Error(t('feed.noGateway'))
 
       const [showCard, profile, manifest, episodes] = await Promise.all([
         loadReplaceable(pool, sources.value, { kind: 10154, pubkey }, { timeoutMs: 8000 }),
@@ -246,9 +247,7 @@ export function useNsiteFeed() {
         ),
       ])
       if (!showCard) {
-        throw new Error(
-          'This key has no podcast card (kind 10154) on the relays read: a feed needs one for its channel.',
-        )
+        throw new Error(t('feed.errors.noCard'))
       }
 
       // A size the episode declares (written at import) needs no request: only
@@ -322,9 +321,7 @@ export function useNsiteFeed() {
         nome: path.slice(path.lastIndexOf('/') + 1),
       })
       if (descrittore.sha256 !== d.sha256) {
-        throw new Error(
-          `The Blossom server stored different bytes (${descrittore.sha256.slice(0, 12)}…): the feed was altered on the way, nothing was signed.`,
-        )
+        throw new Error(t('feed.errors.altered', { hash: descrittore.sha256.slice(0, 12) }))
       }
       uploadedTo.value = copie
 
@@ -375,12 +372,12 @@ export function useNsiteFeed() {
         { kind: NSITE_ROOT_KIND, pubkey: identity.pubkey },
         { timeoutMs: 8000 },
       )
-      if (!manifest) throw new Error('No root site manifest (kind 15128) found on the relays read.')
+      if (!manifest) throw new Error(t('feed.errors.noManifest'))
       const read = await readPublished(manifest, path)
       if (!read) {
         const paths = nsiteFiles(manifest).map((f) => f.path)
         throw new Error(
-          `The root site has no ${path}. It has: ${paths.length ? paths.join(', ') : 'no files'}.`,
+          t('feed.errors.noPath', { path, paths: paths.length ? paths.join(', ') : '—' }),
         )
       }
       const summary: RiassuntoFeed | null = read.xml ? riassumiFeedPodcast(read.xml) : null
@@ -467,7 +464,7 @@ export function useNsiteFeed() {
     const failed: string[] = []
     try {
       const read = await leggiFeedEsterno(d.publishedXml)
-      if (read.bloccato) throw new Error('The published feed is locked.')
+      if (read.bloccato) throw new Error(t('feed.errors.locked'))
       for (const item of read.episodi) {
         if (!item.guid || !wanted.has(item.guid)) continue
         const input = inputDaVoceDelFeed(item, markdownDaHtml)
@@ -530,7 +527,7 @@ export function useNsiteFeed() {
     await load(rawPath)
     const c = card.value
     if (!c) {
-      error.value = 'This key has no podcast card yet: publish it from the Show tab first.'
+      error.value = t('feed.errors.noCardYet')
       return false
     }
     busy.value = 'publishing'

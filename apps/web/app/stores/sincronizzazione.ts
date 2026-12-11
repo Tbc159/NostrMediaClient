@@ -65,9 +65,10 @@ function scriviModifiche(m: Modifiche): void {
 const adesso = (): number => Math.floor(Date.now() / 1000)
 
 const dataLeggibile = (secondi: number): string =>
-  new Date(secondi * 1000).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' })
+  new Date(secondi * 1000).toLocaleString(linguaDate(), { dateStyle: 'long', timeStyle: 'short' })
 
 export const useSincronizzazione = defineStore('sincronizzazione', () => {
+  const { t } = useI18n()
   const identita = useIdentity()
   const configurazione = useConfigurazione()
   const pool = useRelayPool()
@@ -169,9 +170,9 @@ export const useSincronizzazione = defineStore('sincronizzazione', () => {
     const cambiataQui = leggiModifiche()[pubkey]?.[quale] ?? 0
     if (cambiataQui > evento.created_at) return
     if (prendi(quale)) {
-      notizia[quale] =
-        `${quale === 'relay' ? 'Relay presi' : 'Server Blossom presi'} dalla lista che hai ` +
-        `pubblicato il ${dataLeggibile(evento.created_at)}.`
+      notizia[quale] = t(quale === 'relay' ? 'lists.tookRelays' : 'lists.tookBlossom', {
+        date: dataLeggibile(evento.created_at),
+      })
     }
   }
 
@@ -182,13 +183,12 @@ export const useSincronizzazione = defineStore('sincronizzazione', () => {
     if (!cfg) return false
     const campi = campiDaListe(quale === 'relay' ? { relay: r.relay } : { blossom: r.blossom }, cfg)
     if (Object.keys(campi).length === 0) {
-      errore[quale] =
-        'La lista pubblicata non contiene indirizzi utilizzabili: resta quella di qui.'
+      errore[quale] = t('lists.unusable')
       return false
     }
     const esito = configurazione.applica(campi)
     if (!esito.ok) {
-      errore[quale] = `La lista pubblicata non si può usare: ${esito.errore}`
+      errore[quale] = t('lists.cannotUse', { why: esito.errore })
       return false
     }
     errore[quale] = null
@@ -223,7 +223,7 @@ export const useSincronizzazione = defineStore('sincronizzazione', () => {
     const cfg = configurazione.config
     if (!pubkey || !cfg) return false
     if (!identita.puoFirmare) {
-      errore[quale] = identita.motivoNonFirmabile ?? 'Serve una chiave che possa firmare.'
+      errore[quale] = identita.motivoNonFirmabile ?? t('episodes.needSigner')
       return false
     }
     inPubblicazione.value = quale
@@ -249,7 +249,7 @@ export const useSincronizzazione = defineStore('sincronizzazione', () => {
         strategia: 'tutti',
       })
       if (!ok) {
-        errore[quale] = invio.errore.value ?? 'Nessun relay ha accettato la lista: vedi qui sotto.'
+        errore[quale] = invio.errore.value ?? t('lists.refused')
         return false
       }
       eventi[quale] = firmato

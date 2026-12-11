@@ -23,6 +23,7 @@ export interface EsitoRidistribuzione {
  * service with another.
  */
 export function useRidistribuzione() {
+  const { t } = useI18n()
   const invio = usePublish()
   const inCorso = ref(false)
   const esiti = ref<EsitoRidistribuzione[]>([])
@@ -41,7 +42,7 @@ export function useRidistribuzione() {
         await invio.pubblica(evento, undefined, { strategia: 'tutti' })
         const r = invio.esito.value
         if (!r) {
-          errore.value = invio.errore.value ?? 'Invio non riuscito.'
+          errore.value = invio.errore.value ?? t('publish.failed')
           return
         }
         const ok = r.risultati.filter((x) => x.esito === 'accettato' || x.esito === 'duplicato')

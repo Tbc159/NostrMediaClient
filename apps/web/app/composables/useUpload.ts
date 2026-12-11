@@ -126,6 +126,7 @@ async function misura(file: File): Promise<{ dim?: string; duration?: number }> 
 }
 
 export function useUpload() {
+  const { t } = useI18n()
   const blossom = useBlossom()
 
   const media = ref<MediaSelezionato[]>([])
@@ -241,8 +242,7 @@ export function useUpload() {
 
     fase.value = { fase: 'inattivo' }
     if (!tutti) {
-      errore.value =
-        'Almeno un file non è stato caricato. Quelli riusciti restano su Blossom: puoi riprovare solo i falliti.'
+      errore.value = t('blossom.someFailed')
     }
     return tutti
   }

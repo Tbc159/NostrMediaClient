@@ -228,7 +228,8 @@
     "startOver": "Start over",
     "destination": "Goes to:",
     "result": "Publishing result",
-    "event": "Event"
+    "event": "Event",
+    "nothingToSign": "There is no event to sign."
   },
   "shortPosts": {
     "lead": "Notes (kind 1): short, public, threaded.",
@@ -571,7 +572,12 @@
     },
     "nothing": "Nothing to publish: no address here can be reached from outside.",
     "confirm": "Confirm and publish",
-    "reread": "Read again from the relays"
+    "reread": "Read again from the relays",
+    "tookRelays": "Relays taken from the list you published on {date}.",
+    "tookBlossom": "Blossom servers taken from the list you published on {date}.",
+    "unusable": "The published list has no usable addresses: this device's list stays.",
+    "cannotUse": "The published list cannot be used: {why}",
+    "refused": "No relay accepted the list: see below."
   },
   "diagnostics": {
     "lead": "Checks the relays and Blossom servers this browser uses. Every test is anonymous and read-only: no key is used.",
@@ -647,7 +653,9 @@
     "skipped": "The other {n} were not contacted: the first that took it was enough. If you want it there too:",
     "toAll": "redistribute to all",
     "othersRefused": "The others did not take it: the reason for each is below.",
-    "noneAccepted": "None of the {tried} relays contacted accepted the event. The signature is valid and the event can still be copied: you can change relays in the settings and try again."
+    "noneAccepted": "None of the {tried} relays contacted accepted the event. The signature is valid and the event can still be copied: you can change relays in the settings and try again.",
+    "noPool": "The relay pool is not available: reload the page.",
+    "failed": "Sending failed."
   },
   "preview": {
     "signed": "signed",
@@ -780,6 +788,14 @@
       "save": "Save it in the podcast card",
       "saved": "Saved in the card",
       "current": "The card says: {url}"
+    },
+    "errors": {
+      "noCard": "This key has no podcast card (kind 10154) on the relays read: a feed needs one for its channel.",
+      "altered": "The Blossom server stored different bytes ({hash}…): the feed was altered on the way, nothing was signed.",
+      "noManifest": "No root site manifest (kind 15128) found on the relays read.",
+      "noPath": "The root site has no {path}. It has: {paths}.",
+      "locked": "The published feed is locked.",
+      "noCardYet": "This key has no podcast card yet: publish it from the Show tab first."
     }
   },
   "podcastKey": {
@@ -1323,5 +1339,30 @@
       "title": "Your podcast",
       "text": "The show card, feed and episodes are in the Podcast section."
     }
+  },
+  "identity": {
+    "signInFirst": "Sign in first.",
+    "readOnly": "Read-only: publishing is not possible.",
+    "noExtension": "No NIP-07 extension found. Install one (Alby, nos2x) and reload the page.",
+    "notSaved": "This identity is not among those saved in this browser.",
+    "extensionGone": "The extension you signed in with is not available.",
+    "extensionOtherKey": "The extension now signs with another key: switch account in the extension, then try again.",
+    "nothingToUnlock": "No saved key to unlock.",
+    "wrongPassword": "Wrong password, or the saved key is damaged.",
+    "keyMismatch": "The saved key does not match the expected identity.",
+    "readOnlyDrafts": "Read-only: encrypted drafts need a key.",
+    "noNip44": "Your extension does not offer NIP-44 encryption, which the drafts need. The drafts stay saved in this browser.",
+    "noCipher": "Encryption is not available in this mode.",
+    "locked": "Key locked: its password is needed to sign.",
+    "cannotSign": "Signing is not available in this mode."
+  },
+  "blossom": {
+    "needSigner": "An identity that can sign is needed: Blossom authorises an upload with a signed event.",
+    "noServer": "No Blossom server configured. Set one in the settings.",
+    "someFailed": "At least one file was not uploaded. The others stay on Blossom: you can retry only the failed ones."
+  },
+  "existing": {
+    "none": "No published version found on the configured relays. It may be on relays other than those you read from.",
+    "notFound": "Event not found on the configured relays."
   }
 }

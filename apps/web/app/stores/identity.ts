@@ -134,6 +134,7 @@ function scriviPersistito(dati: IdentitaPersistita | null): void {
 }
 
 export const useIdentity = defineStore('identity', () => {
+  const { t } = useI18n()
   const modo = ref<ModoAccesso | null>(null)
   const pubkey = ref<string | null>(null)
   /** For the local mode alone: there is an encrypted key to unlock. */
@@ -185,8 +186,8 @@ export const useIdentity = defineStore('identity', () => {
 
   /** Why signing is not possible, to be shown in the UI. */
   const motivoNonFirmabile = computed(() => {
-    if (!autenticato.value) return 'Devi prima accedere.'
-    if (modo.value === 'readonly') return 'Sei in sola lettura: non è possibile pubblicare.'
+    if (!autenticato.value) return t('identity.signInFirst')
+    if (modo.value === 'readonly') return t('identity.readOnly')
     return null
   })
 
@@ -247,9 +248,7 @@ export const useIdentity = defineStore('identity', () => {
 
   async function accediConEstensione(): Promise<void> {
     if (!import.meta.client || !window.nostr) {
-      throw new Error(
-        'Nessuna estensione NIP-07 rilevata. Installane una (Alby, nos2x) e ricarica la pagina.',
-      )
+      throw new Error(t('identity.noExtension'))
     }
     const pk = await window.nostr.getPublicKey()
     attiva({ modo: 'nip07', pubkey: pk }, true)
@@ -293,15 +292,13 @@ export const useIdentity = defineStore('identity', () => {
    */
   async function cambiaIdentita(pk: string): Promise<void> {
     const voce = salvate.value.find((s) => s.pubkey === pk)
-    if (!voce) throw new Error('Questa identità non è fra quelle salvate in questo browser.')
+    if (!voce) throw new Error(t('identity.notSaved'))
     if (voce.modo === 'nip07') {
       if (!import.meta.client || !window.nostr) {
-        throw new Error('Serve l’estensione con cui avevi fatto accesso: non è disponibile.')
+        throw new Error(t('identity.extensionGone'))
       }
       if ((await window.nostr.getPublicKey()) !== pk) {
-        throw new Error(
-          'L’estensione ora firma con un’altra chiave: cambia account nell’estensione, poi riprova.',
-        )
+        throw new Error(t('identity.extensionOtherKey'))
       }
     }
     attiva(voce, voce.modo === 'nip07')
@@ -329,8 +326,13 @@ export const useIdentity = defineStore('identity', () => {
 
   /** Unlocks an already saved, encrypted key. */
   function sblocca(password: string): void {
-    if (!chiaveCifrata.value) throw new Error('Nessuna chiave salvata da sbloccare.')
-    const sk = decryptSecretKey(chiaveCifrata.value, password)
+    if (!chiaveCifrata.value) throw new Error(t('identity.nothingToUnlock'))
+    let sk: ReturnType<typeof decryptSecretKey>
+    try {
+      sk = decryptSecretKey(chiaveCifrata.value, password)
+    } catch {
+      throw new Error(t('identity.wrongPassword'))
+    }
 
     // When the saved key does not match the expected pubkey something is
     // wrong: better to stop than to sign with an identity other than the one
@@ -338,7 +340,7 @@ export const useIdentity = defineStore('identity', () => {
     const pk = publicKeyFrom(sk)
     if (pubkey.value && pk !== pubkey.value) {
       wipeSecretKey(sk)
-      throw new Error('La chiave salvata non corrisponde all’identità attesa.')
+      throw new Error(t('identity.keyMismatch'))
     }
 
     chiaveInMemoria = sk
@@ -395,15 +397,11 @@ export const useIdentity = defineStore('identity', () => {
   /** Why the encrypted drafts cannot be used, to be shown in the UI. */
   const motivoNonCifrabile = computed(() => {
     if (cifrario.value) return null
-    if (!autenticato.value) return 'Devi prima accedere.'
-    if (modo.value === 'readonly') {
-      return 'Sei in sola lettura: le bozze cifrate richiedono una chiave.'
-    }
-    if (modo.value === 'locale' && !sbloccato.value) return 'Sblocca la chiave con la password.'
-    if (modo.value === 'nip07') {
-      return 'La tua estensione non espone la cifratura NIP-44, che serve alle bozze. Le bozze restano salvate in questo browser.'
-    }
-    return 'Cifratura non disponibile in questa modalità.'
+    if (!autenticato.value) return t('identity.signInFirst')
+    if (modo.value === 'readonly') return t('identity.readOnlyDrafts')
+    if (modo.value === 'locale' && !sbloccato.value) return t('unlock.forDrafts')
+    if (modo.value === 'nip07') return t('identity.noNip44')
+    return t('identity.noCipher')
   })
 
   /** Signs a template with the active mode. */
@@ -425,20 +423,20 @@ export const useIdentity = defineStore('identity', () => {
 
     if (modo.value === 'nip07') {
       if (!import.meta.client || !window.nostr) {
-        throw new Error('Estensione NIP-07 non più disponibile.')
+        throw new Error(t('identity.extensionGone'))
       }
       return window.nostr.signEvent(piano)
     }
 
     if (modo.value === 'locale') {
       if (!chiaveInMemoria && !(await assicuraSblocco())) {
-        throw new Error('Chiave bloccata: serve la password per firmare.')
+        throw new Error(t('identity.locked'))
       }
-      if (!chiaveInMemoria) throw new Error('Chiave bloccata: serve la password per firmare.')
+      if (!chiaveInMemoria) throw new Error(t('identity.locked'))
       return signWithSecretKey(piano, chiaveInMemoria)
     }
 
-    throw new Error(motivoNonFirmabile.value ?? 'Firma non disponibile in questa modalità.')
+    throw new Error(motivoNonFirmabile.value ?? t('identity.cannotSign'))
   }
 
   return {

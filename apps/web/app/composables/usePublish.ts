@@ -16,6 +16,7 @@ import { useConfigurazione } from '~/stores/configurazione'
  * do not, and the user is entitled to see which.
  */
 export function usePublish() {
+  const { t } = useI18n()
   const pool = useRelayPool()
   const identita = useIdentity()
   const config = useClientConfig()
@@ -47,7 +48,7 @@ export function usePublish() {
     opzioni: { strategia?: StrategiaPubblicazione } = {},
   ): Promise<boolean> {
     if (!pool) {
-      errore.value = 'Il pool di relay non è disponibile: ricarica la pagina.'
+      errore.value = t('publish.noPool')
       return false
     }
 

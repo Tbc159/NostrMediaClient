@@ -17,6 +17,7 @@ import { loadEventById, loadReplaceable, type NostrEvent } from '@nmc/nostr-core
  * it silently.
  */
 export function useEventoEsistente() {
+  const { t } = useI18n()
   const pool = useRelayPool()
   const identita = useIdentity()
   const config = useClientConfig()
@@ -57,8 +58,7 @@ export function useEventoEsistente() {
       )
       evento.value = trovato
       if (!trovato) {
-        errore.value =
-          'Nessuna versione pubblicata trovata sui relay configurati. Può essere finita su relay diversi da quelli da cui leggi.'
+        errore.value = t('existing.none')
       }
       return trovato
     } catch (e) {
@@ -76,7 +76,7 @@ export function useEventoEsistente() {
     try {
       const trovato = await loadEventById(pool, sorgenti.value, id, { timeoutMs: 8000 })
       evento.value = trovato
-      if (!trovato) errore.value = 'Evento non trovato sui relay configurati.'
+      if (!trovato) errore.value = t('existing.notFound')
       return trovato
     } catch (e) {
       errore.value = e instanceof Error ? e.message : String(e)

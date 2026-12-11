@@ -228,7 +228,8 @@
     "startOver": "Ricomincia",
     "destination": "Destinazione:",
     "result": "Esito della pubblicazione",
-    "event": "Evento"
+    "event": "Evento",
+    "nothingToSign": "Nessun evento da firmare."
   },
   "shortPosts": {
     "lead": "Note (kind 1): brevi, pubbliche, in conversazione.",
@@ -571,7 +572,12 @@
     },
     "nothing": "Non c’è niente da pubblicare: nessun indirizzo di qui è raggiungibile da fuori.",
     "confirm": "Conferma e pubblica",
-    "reread": "Rileggi dai relay"
+    "reread": "Rileggi dai relay",
+    "tookRelays": "Relay presi dalla lista che hai pubblicato il {date}.",
+    "tookBlossom": "Server Blossom presi dalla lista che hai pubblicato il {date}.",
+    "unusable": "La lista pubblicata non contiene indirizzi utilizzabili: resta quella di questo dispositivo.",
+    "cannotUse": "La lista pubblicata non si può usare: {why}",
+    "refused": "Nessun relay ha accettato la lista: vedi qui sotto."
   },
   "diagnostics": {
     "lead": "Verifica i relay e i server Blossom che usa questo browser. Tutte le prove sono anonime e in sola lettura: nessuna chiave viene usata.",
@@ -647,7 +653,9 @@
     "skipped": "Gli altri {n} non sono stati contattati: bastava il primo che lo ha preso. Se vuoi che ci sia anche lì:",
     "toAll": "ridistribuisci su tutti",
     "othersRefused": "Gli altri non lo hanno preso: sotto trovi il motivo di ciascuno.",
-    "noneAccepted": "Nessuno dei {tried} relay contattati ha accettato l’evento. La firma è valida e l’evento resta copiabile: puoi cambiare relay dalle impostazioni e riprovare."
+    "noneAccepted": "Nessuno dei {tried} relay contattati ha accettato l’evento. La firma è valida e l’evento resta copiabile: puoi cambiare relay dalle impostazioni e riprovare.",
+    "noPool": "Il pool di relay non è disponibile: ricarica la pagina.",
+    "failed": "Invio non riuscito."
   },
   "preview": {
     "signed": "firmato",
@@ -780,6 +788,14 @@
       "save": "Salvalo nella scheda del podcast",
       "saved": "Salvato nella scheda",
       "current": "La scheda dice: {url}"
+    },
+    "errors": {
+      "noCard": "Questa chiave non ha una scheda del podcast (kind 10154) sui relay letti: un feed ne ha bisogno per il suo canale.",
+      "altered": "Il server Blossom ha salvato byte diversi ({hash}…): il feed è stato alterato per strada, non è stato firmato nulla.",
+      "noManifest": "Nessun manifesto del sito (kind 15128) trovato sui relay letti.",
+      "noPath": "Il sito non ha {path}. Ha: {paths}.",
+      "locked": "Il feed pubblicato è bloccato.",
+      "noCardYet": "Questa chiave non ha ancora una scheda del podcast: pubblicala prima dalla scheda Show."
     }
   },
   "podcastKey": {
@@ -1323,5 +1339,30 @@
       "title": "Il tuo podcast",
       "text": "Scheda, feed ed episodi sono nella sezione Podcast."
     }
+  },
+  "identity": {
+    "signInFirst": "Devi prima accedere.",
+    "readOnly": "Sei in sola lettura: non è possibile pubblicare.",
+    "noExtension": "Nessuna estensione NIP-07 rilevata. Installane una (Alby, nos2x) e ricarica la pagina.",
+    "notSaved": "Questa identità non è fra quelle salvate in questo browser.",
+    "extensionGone": "L’estensione con cui avevi fatto accesso non è disponibile.",
+    "extensionOtherKey": "L’estensione ora firma con un’altra chiave: cambia account nell’estensione, poi riprova.",
+    "nothingToUnlock": "Nessuna chiave salvata da sbloccare.",
+    "wrongPassword": "Password errata, oppure la chiave salvata è danneggiata.",
+    "keyMismatch": "La chiave salvata non corrisponde all’identità attesa.",
+    "readOnlyDrafts": "Sei in sola lettura: le bozze cifrate richiedono una chiave.",
+    "noNip44": "La tua estensione non espone la cifratura NIP-44, che serve alle bozze. Le bozze restano salvate in questo browser.",
+    "noCipher": "Cifratura non disponibile in questa modalità.",
+    "locked": "Chiave bloccata: serve la password per firmare.",
+    "cannotSign": "Firma non disponibile in questa modalità."
+  },
+  "blossom": {
+    "needSigner": "Serve un’identità che possa firmare: Blossom autorizza il caricamento con un evento firmato.",
+    "noServer": "Nessun server Blossom configurato. Impostane uno dalle impostazioni.",
+    "someFailed": "Almeno un file non è stato caricato. Gli altri restano su Blossom: puoi riprovare solo quelli falliti."
+  },
+  "existing": {
+    "none": "Nessuna versione pubblicata trovata sui relay configurati. Può essere finita su relay diversi da quelli da cui leggi.",
+    "notFound": "Evento non trovato sui relay configurati."
   }
 }
