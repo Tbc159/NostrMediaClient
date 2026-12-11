@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NostrEvent, RsvpParsed } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /** Kind 31925 — the answer to an invitation. */
 const props = defineProps<{ evento: NostrEvent; dati: RsvpParsed }>()
@@ -8,9 +9,9 @@ const risposte: Record<
   RsvpParsed['status'],
   { testo: string; tono: 'successo' | 'avviso' | 'neutro' }
 > = {
-  accepted: { testo: 'parteciperò', tono: 'successo' },
-  declined: { testo: 'non parteciperò', tono: 'neutro' },
-  tentative: { testo: 'forse', tono: 'avviso' },
+  accepted: { testo: 'rsvp.accepted', tono: 'successo' },
+  declined: { testo: 'rsvp.declined', tono: 'neutro' },
+  tentative: { testo: 'rsvp.tentative', tono: 'avviso' },
 }
 
 const risposta = computed(() => risposte[props.dati.status])
@@ -23,16 +24,16 @@ const identificatoreEvento = computed(() => props.dati.eventAddress.split(':').s
 </script>
 
 <template>
-  <EventShell :evento="evento" etichetta="risposta a un invito">
+  <EventShell :evento="evento" :etichetta="t('kinds.31925')">
     <div class="flex flex-wrap items-center gap-2">
-      <BaseBadge :tono="risposta.tono">{{ risposta.testo }}</BaseBadge>
+      <BaseBadge :tono="risposta.tono">{{ t(risposta.testo) }}</BaseBadge>
       <BaseBadge v-if="dati.freebusy">
-        {{ dati.freebusy === 'busy' ? 'occupato' : 'libero' }}
+        {{ dati.freebusy === 'busy' ? t('rsvp.busy') : t('rsvp.free') }}
       </BaseBadge>
     </div>
 
     <p class="mt-2 text-sm text-[var(--testo-tenue)]">
-      All’evento
+      {{ t('cards.toEvent') }}
       <code class="text-xs">{{ identificatoreEvento }}</code>
     </p>
 

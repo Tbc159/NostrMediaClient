@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getKindDefinition, type NostrEvent } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /**
  * Chooses how to show an event according to its kind.
@@ -17,7 +18,7 @@ const definizione = computed(() => getKindDefinition(props.evento.kind))
 /** The parse's result, or the reason it was not possible. */
 const analisi = computed<{ dati: unknown } | { errore: string }>(() => {
   const def = definizione.value
-  if (!def) return { errore: `Kind ${props.evento.kind} non supportato da questo client.` }
+  if (!def) return { errore: t('cards.unsupported', { kind: props.evento.kind }) }
   try {
     return { dati: def.parse(props.evento) }
   } catch (e) {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FileMetadataParsed, NostrEvent } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /** Kind 1063 — a file's card (NIP-94). */
 const props = defineProps<{ evento: NostrEvent; dati: FileMetadataParsed }>()
@@ -16,7 +17,7 @@ const dimensioneLeggibile = computed(() => {
 </script>
 
 <template>
-  <EventShell :evento="evento" etichetta="file">
+  <EventShell :evento="evento" :etichetta="t('cards.file')">
     <img
       v-if="immagine"
       :src="dati.url"
@@ -29,19 +30,19 @@ const dimensioneLeggibile = computed(() => {
 
     <dl class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--testo-tenue)]">
       <div class="flex gap-1">
-        <dt>tipo</dt>
-        <dd>{{ dati.mime ?? 'non dichiarato' }}</dd>
+        <dt>{{ t('cards.type') }}</dt>
+        <dd>{{ dati.mime ?? t('cards.undeclared') }}</dd>
       </div>
       <div v-if="dimensioneLeggibile" class="flex gap-1">
-        <dt>peso</dt>
+        <dt>{{ t('cards.size') }}</dt>
         <dd>{{ dimensioneLeggibile }}</dd>
       </div>
       <div v-if="dati.dim" class="flex gap-1">
-        <dt>dimensioni</dt>
+        <dt>{{ t('cards.dimensions') }}</dt>
         <dd>{{ dati.dim }}</dd>
       </div>
       <div v-if="dati.sha256" class="flex gap-1">
-        <dt>impronta</dt>
+        <dt>{{ t('cards.hash') }}</dt>
         <dd>
           <code>{{ dati.sha256.slice(0, 12) }}…</code>
         </dd>
@@ -50,7 +51,7 @@ const dimensioneLeggibile = computed(() => {
 
     <p class="mt-2">
       <a :href="dati.url" target="_blank" rel="noopener noreferrer" class="text-sm underline">
-        Apri il file →
+        {{ t('cards.openFile') }} →
       </a>
     </p>
   </EventShell>

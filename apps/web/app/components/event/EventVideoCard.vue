@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NostrEvent, VideoParsed } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /** Kinds 21 and 22 — video (NIP-71). */
 const props = defineProps<{ evento: NostrEvent; dati: VideoParsed }>()
@@ -30,7 +31,10 @@ const durata = computed(() => {
 </script>
 
 <template>
-  <EventShell :evento="evento" :etichetta="evento.kind === 22 ? 'video corto' : 'video'">
+  <EventShell
+    :evento="evento"
+    :etichetta="evento.kind === 22 ? t('cards.shortVideo') : t('cards.video')"
+  >
     <h3 class="mb-2 text-base font-semibold">{{ dati.title }}</h3>
 
     <video
@@ -50,8 +54,8 @@ const durata = computed(() => {
     </p>
 
     <ul v-if="dati.hashtags.length" class="mt-3 flex flex-wrap gap-1.5">
-      <li v-for="t in dati.hashtags" :key="t">
-        <BaseBadge>#{{ t }}</BaseBadge>
+      <li v-for="h in dati.hashtags" :key="h">
+        <BaseBadge>#{{ h }}</BaseBadge>
       </li>
     </ul>
   </EventShell>

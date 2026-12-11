@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 /**
  * Feedback during the rotation among the relays.
  *
@@ -23,7 +24,12 @@ defineProps<{
       class="flex items-center gap-2 text-xs text-[var(--testo-tenue)]"
     >
       <span class="h-2 w-2 animate-pulse rounded-full bg-[var(--accento)]" />
-      Provo il relay {{ invio.tentativo.value.indice + 1 }} di {{ invio.tentativo.value.totale }}:
+      {{
+        t('publish.trying', {
+          n: invio.tentativo.value.indice + 1,
+          total: invio.tentativo.value.totale,
+        })
+      }}
       <code>{{ invio.tentativo.value.url }}</code>
     </p>
     <BaseAlert v-if="invio.errore.value" tono="pericolo">{{ invio.errore.value }}</BaseAlert>

@@ -18,6 +18,7 @@ const props = defineProps<{ esito: RisultatoPubblicazione }>()
  * recompose — it is signed already. The same event is sent again with «all»
  * and the new outcome is shown in place of the old.
  */
+const { t } = useI18n()
 const invio = usePublish()
 const esitoMostrato = ref<RisultatoPubblicazione>(props.esito)
 watch(
@@ -40,12 +41,12 @@ const toni: Record<EsitoRelay, 'successo' | 'avviso' | 'neutro'> = {
 }
 
 const etichette: Record<EsitoRelay, string> = {
-  accettato: 'accettato',
-  duplicato: 'già presente',
-  rifiutato: 'rifiutato',
-  autenticazione: 'autenticazione',
-  irraggiungibile: 'nessuna risposta',
-  'non tentato': 'non tentato',
+  accettato: 'publish.accepted',
+  duplicato: 'publish.duplicate',
+  rifiutato: 'publish.refused',
+  autenticazione: 'publish.auth',
+  irraggiungibile: 'publish.noAnswer',
+  'non tentato': 'publish.notTried',
 }
 
 const accettati = computed(() => esitoMostrato.value.accettati.length)
@@ -65,26 +66,24 @@ const saltati = computed(() => esitoMostrato.value.risultati.length - tentati.va
   <div class="flex flex-col gap-3">
     <BaseAlert :tono="esitoMostrato.riuscita ? 'successo' : 'pericolo'">
       <template v-if="esitoMostrato.riuscita">
-        Evento accettato da {{ accettati }} su {{ tentati }} relay contattati.
+        {{ t('publish.acceptedBy', { ok: accettati, tried: tentati }) }}
         <template v-if="saltati > 0">
-          Gli altri {{ saltati }} non sono stati contattati: bastava il primo che lo ha preso in
-          carico. Se vuoi che ci sia anche lì:
+          {{ t('publish.skipped', { n: saltati }) }}
           <button
             type="button"
             class="underline"
             :disabled="invio.inCorso.value"
             @click="ridistribuisci"
           >
-            {{ invio.inCorso.value ? 'ridistribuisco…' : 'ridistribuisci su tutti' }}
+            {{ invio.inCorso.value ? t('eventActions.redistributing') : t('publish.toAll') }}
           </button>
         </template>
         <template v-else-if="accettati < tentati">
-          Gli altri non lo hanno preso: sotto trovi il motivo di ciascuno.
+          {{ t('publish.othersRefused') }}
         </template>
       </template>
       <template v-else>
-        Nessuno dei {{ tentati }} relay contattati ha accettato l’evento. La firma è valida e
-        l’evento resta copiabile: puoi cambiare relay dalle impostazioni e riprovare.
+        {{ t('publish.noneAccepted', { tried: tentati }) }}
       </template>
     </BaseAlert>
 
@@ -92,10 +91,10 @@ const saltati = computed(() => esitoMostrato.value.risultati.length - tentati.va
       <li
         v-for="r in esitoMostrato.risultati"
         :key="r.url"
-        class="superficie flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm"
+        class="superficie flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border px-3 py-2 text-sm"
         :class="r.esito === 'non tentato' ? 'opacity-60' : ''"
       >
-        <BaseBadge :tono="toni[r.esito]">{{ etichette[r.esito] }}</BaseBadge>
+        <BaseBadge :tono="toni[r.esito]">{{ t(etichette[r.esito]) }}</BaseBadge>
         <code class="text-xs text-[var(--testo-tenue)]">{{ r.url }}</code>
         <span class="w-full text-xs text-[var(--testo-tenue)] sm:w-auto sm:flex-1">
           {{ r.motivo }}

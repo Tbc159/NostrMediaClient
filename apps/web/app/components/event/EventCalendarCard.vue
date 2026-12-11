@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { addressOf, formatInTimezone, type NostrEvent } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /**
  * A calendar event, kind 31922 (on a date) or 31923 (with a time).
@@ -47,7 +48,7 @@ const quandoLocale = computed(() => {
   if (!conOrario.value) return null
   const tz = props.dati.startTzid
   if (!tz || tz === fusoLocale) return null
-  return `${formatInTimezone(Number(props.dati.start), fusoLocale)} (ora tua)`
+  return t('cards.yourTime', { time: formatInTimezone(Number(props.dati.start), fusoLocale) })
 })
 
 const fineMostrata = computed(() => {
@@ -55,16 +56,16 @@ const fineMostrata = computed(() => {
   if (!conOrario.value) {
     // NIP-52 defines `end` as exclusive: the last day included is the one
     // before, and showing the raw date would suggest a day more.
-    return `fino al ${formattaGiorno(giornoPrecedente(String(props.dati.end)))} compreso`
+    return t('cards.untilDay', { day: formattaGiorno(giornoPrecedente(String(props.dati.end))) })
   }
   const tz = props.dati.endTzid ?? props.dati.startTzid ?? fusoLocale
-  return `fino alle ${formatInTimezone(Number(props.dati.end), tz)}`
+  return t('cards.untilTime', { time: formatInTimezone(Number(props.dati.end), tz) })
 })
 
 function formattaGiorno(iso: string): string {
   const [anno, mese, giorno] = iso.split('-').map(Number)
   if (!anno || !mese || !giorno) return iso
-  return new Intl.DateTimeFormat('it-IT', { dateStyle: 'full', timeZone: 'UTC' }).format(
+  return new Intl.DateTimeFormat(linguaDate(), { dateStyle: 'full', timeZone: 'UTC' }).format(
     new Date(Date.UTC(anno, mese - 1, giorno)),
   )
 }
@@ -78,12 +79,12 @@ function giornoPrecedente(iso: string): string {
 </script>
 
 <template>
-  <EventShell :evento="evento" :etichetta="conOrario ? 'con orario' : 'giornata intera'">
+  <EventShell :evento="evento" :etichetta="conOrario ? t('cards.timed') : t('cards.allDay')">
     <h3 class="text-base font-semibold">{{ dati.title }}</h3>
 
     <dl class="mt-2 flex flex-col gap-1 text-sm">
       <div class="flex flex-wrap gap-x-2">
-        <dt class="text-[var(--testo-tenue)]">Quando</dt>
+        <dt class="text-[var(--testo-tenue)]">{{ t('calendar.when') }}</dt>
         <dd>
           {{ quandoPrincipale }}
           <span v-if="dati.startTzid && conOrario" class="text-xs text-[var(--testo-tenue)]">
@@ -92,15 +93,15 @@ function giornoPrecedente(iso: string): string {
         </dd>
       </div>
       <div v-if="quandoLocale" class="flex flex-wrap gap-x-2 text-xs text-[var(--testo-tenue)]">
-        <dt class="sr-only">Nel tuo fuso</dt>
+        <dt class="sr-only">{{ t('cards.yourZone') }}</dt>
         <dd>{{ quandoLocale }}</dd>
       </div>
       <div v-if="fineMostrata" class="flex flex-wrap gap-x-2 text-xs text-[var(--testo-tenue)]">
-        <dt class="sr-only">Fine</dt>
+        <dt class="sr-only">{{ t('calendar.end') }}</dt>
         <dd>{{ fineMostrata }}</dd>
       </div>
       <div v-if="dati.locations.length" class="flex flex-wrap gap-x-2">
-        <dt class="text-[var(--testo-tenue)]">Dove</dt>
+        <dt class="text-[var(--testo-tenue)]">{{ t('cards.where') }}</dt>
         <dd>{{ dati.locations.join(' · ') }}</dd>
       </div>
     </dl>
@@ -112,7 +113,7 @@ function giornoPrecedente(iso: string): string {
 
     <template #azioni>
       <NuxtLink :to="`/calendar-events/rsvp?a=${encodeURIComponent(coordinata)}`" class="underline">
-        Rispondi all’invito →
+        {{ t('rsvp.answer') }} →
       </NuxtLink>
     </template>
   </EventShell>

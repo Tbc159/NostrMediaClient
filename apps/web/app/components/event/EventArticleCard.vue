@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ArticleParsed, NostrEvent } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /** Kind 30023 — a long-form article. In a list the preview is shown, not the whole text. */
 const props = defineProps<{ evento: NostrEvent; dati: ArticleParsed }>()
@@ -36,8 +37,8 @@ const modificato = computed(
 </script>
 
 <template>
-  <EventShell :evento="evento" :etichetta="bozza ? 'bozza (30024)' : 'articolo'">
-    <h3 class="text-base font-semibold">{{ dati.title ?? 'Senza titolo' }}</h3>
+  <EventShell :evento="evento" :etichetta="bozza ? t('cards.legacyDraft') : t('cards.article')">
+    <h3 class="text-base font-semibold">{{ dati.title ?? t('cards.untitled') }}</h3>
 
     <img
       v-if="dati.image"
@@ -51,16 +52,16 @@ const modificato = computed(
 
     <p class="mt-2 text-xs text-[var(--testo-tenue)]">
       <template v-if="pubblicato">
-        pubblicato il {{ pubblicato.toLocaleDateString('it-IT') }}
+        {{ t('cards.publishedOn', { date: pubblicato.toLocaleDateString(linguaDate()) }) }}
       </template>
-      <template v-if="modificato">· modificato dopo</template>
-      · identificatore
+      <template v-if="modificato">· {{ t('cards.editedAfter') }}</template>
+      · {{ t('articles.identifier') }}
       <code>{{ dati.identifier }}</code>
     </p>
 
     <ul v-if="dati.hashtags.length" class="mt-3 flex flex-wrap gap-1.5">
-      <li v-for="t in dati.hashtags" :key="t">
-        <BaseBadge>#{{ t }}</BaseBadge>
+      <li v-for="h in dati.hashtags" :key="h">
+        <BaseBadge>#{{ h }}</BaseBadge>
       </li>
     </ul>
   </EventShell>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NostrEvent, Profile } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /**
  * Kind 0 — the profile.
@@ -11,12 +12,12 @@ import type { NostrEvent, Profile } from '@nmc/nostr-core'
  */
 const props = defineProps<{ evento: NostrEvent; dati: Profile }>()
 
-const nome = computed(() => props.dati.display_name || props.dati.name || 'profilo senza nome')
+const nome = computed(() => props.dati.display_name || props.dati.name || t('cards.noName'))
 
 /** The fields that are set, so as not to show empty rows. */
 const campi = computed<[string, string][]>(() => {
   const tutti: [string, string | undefined][] = [
-    ['sito', props.dati.website],
+    [t('cards.website'), props.dati.website],
     ['NIP-05', props.dati.nip05],
     ['lightning', props.dati.lud16],
   ]
@@ -25,7 +26,7 @@ const campi = computed<[string, string][]>(() => {
 </script>
 
 <template>
-  <EventShell :evento="evento" etichetta="profilo">
+  <EventShell :evento="evento" :etichetta="t('kinds.0')">
     <div class="flex items-start gap-3">
       <img
         v-if="dati.picture"
@@ -45,7 +46,7 @@ const campi = computed<[string, string][]>(() => {
             <dd class="break-all">{{ valore }}</dd>
           </div>
         </dl>
-        <BaseBadge v-if="dati.bot" class="mt-2">dichiarato bot</BaseBadge>
+        <BaseBadge v-if="dati.bot" class="mt-2">{{ t('cards.bot') }}</BaseBadge>
       </div>
     </div>
   </EventShell>

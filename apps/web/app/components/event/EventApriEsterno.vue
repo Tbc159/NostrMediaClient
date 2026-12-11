@@ -16,6 +16,7 @@ import {
  * mean a phone, and there the app is what opens.
  */
 const props = defineProps<{ evento: NostrEvent }>()
+const { t } = useI18n()
 
 const configurazione = useConfigurazione()
 const config = useClientConfigSafe()
@@ -71,11 +72,11 @@ const schemaApp = computed(() => link.value?.startsWith('nostr:') ?? false)
     class="underline"
     :title="
       risolto.sostituito
-        ? `${risolto.sostituito.nome} non mostra questo tipo di evento: si apre in ${client.nome}`
-        : `Apre questo evento in ${client.nome}`
+        ? t('eventActions.openInstead', { other: risolto.sostituito.nome, client: client.nome })
+        : t('eventActions.openTitle', { client: client.nome })
     "
   >
-    Apri in {{ client.nome }}
+    {{ t('eventActions.openIn', { client: client.nome }) }}
     <span aria-hidden="true">{{ schemaApp ? '' : ' ↗' }}</span>
   </a>
 </template>

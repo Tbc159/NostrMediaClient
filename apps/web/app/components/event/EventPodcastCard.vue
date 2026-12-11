@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NostrEvent, PodcastEpisodeParsed } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /** Kind 54 — a podcast episode (NIP-F4). */
 const props = defineProps<{ evento: NostrEvent; dati: PodcastEpisodeParsed }>()
@@ -16,7 +17,7 @@ const principale = computed(
 </script>
 
 <template>
-  <EventShell :evento="evento" etichetta="episodio podcast">
+  <EventShell :evento="evento" :etichetta="t('cards.episode')">
     <div class="flex gap-3">
       <img
         v-if="dati.image"
@@ -36,7 +37,7 @@ const principale = computed(
     <audio v-if="principale" :src="principale.url" controls preload="none" class="mt-3 w-full" />
 
     <p v-if="dati.audio.length > 1" class="mt-1 text-xs text-[var(--testo-tenue)]">
-      {{ dati.audio.length }} sorgenti audio dichiarate
+      {{ t('cards.audioSources', { n: dati.audio.length }) }}
     </p>
 
     <p v-if="dati.content" class="mt-3 whitespace-pre-wrap break-words text-sm">

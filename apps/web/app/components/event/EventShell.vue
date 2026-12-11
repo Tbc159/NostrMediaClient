@@ -12,6 +12,7 @@ const props = withDefaults(
   { azioni: true, etichetta: undefined },
 )
 
+const { t } = useI18n()
 const identita = useIdentity()
 
 const npub = computed(() => {
@@ -90,23 +91,25 @@ async function ridistribuisci(): Promise<void> {
   if (!r) return
   const ok = r.risultati.filter((x) => x.esito === 'accettato' || x.esito === 'duplicato')
   const ko = r.risultati.filter((x) => !ok.includes(x))
-  ridistribuito.value =
-    `Ora su ${ok.length} relay` +
-    (ko.length
-      ? `; rifiutato da ${ko.map((x) => `${x.url.replace(/^wss?:\/\//, '')} (${x.motivo})`).join(', ')}`
-      : '') +
-    '.'
+  ridistribuito.value = ko.length
+    ? t('eventActions.nowOnRefused', {
+        n: ok.length,
+        refused: ko.map((x) => `${x.url.replace(/^wss?:\/\//, '')} (${x.motivo})`).join(', '),
+      })
+    : t('eventActions.nowOn', { n: ok.length })
 }
 // The 'modifica' type carries no warning: the template cannot narrow the
 // union by itself, so it is flattened here.
-const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : ''))
+const avviso = computed(() =>
+  'avviso' in azione.value ? t(azione.value.avviso, { kind: props.evento.kind }) : '',
+)
 </script>
 
 <template>
-  <article class="superficie rounded-xl border p-4">
+  <article class="superficie rounded-[var(--raggio)] border p-4 shadow-[var(--ombra)]">
     <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <code class="text-[var(--testo-tenue)]">{{ npub.slice(0, 16) }}…</code>
-      <time :datetime="quando.toISOString()" :title="quando.toLocaleString('it-IT')">
+      <time :datetime="quando.toISOString()" :title="quando.toLocaleString(linguaDate())">
         {{ relativo }}
       </time>
       <BaseBadge v-if="etichetta" class="ml-auto">{{ etichetta }}</BaseBadge>
@@ -135,18 +138,18 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
           :to="azione.rotta"
           class="font-medium text-[var(--link)] underline"
         >
-          {{ azione.etichetta }} →
+          {{ t(azione.etichetta) }} →
         </NuxtLink>
 
         <template v-else-if="mostraAzione && azione.tipo === 'ripubblica'">
-          <NuxtLink :to="azione.rotta" class="underline">{{ azione.etichetta }} →</NuxtLink>
+          <NuxtLink :to="azione.rotta" class="underline">{{ t(azione.etichetta) }} →</NuxtLink>
           <button
             type="button"
             class="text-[var(--testo-tenue)] underline"
             :aria-expanded="spiegazione"
             @click="spiegazione = !spiegazione"
           >
-            perché non si modifica
+            {{ t('eventActions.whyNot') }}
           </button>
         </template>
 
@@ -157,7 +160,7 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
           :aria-expanded="spiegazione"
           @click="spiegazione = !spiegazione"
         >
-          non modificabile — perché
+          {{ t('eventActions.notEditable') }}
         </button>
 
         <button
@@ -165,10 +168,12 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
           type="button"
           class="underline"
           :disabled="invio.inCorso.value"
-          title="Manda questo stesso evento, già firmato, a tutti i relay di scrittura: niente duplicati, chi ce l’ha già lo dice."
+          :title="t('eventActions.redistributeHint')"
           @click="ridistribuisci"
         >
-          {{ invio.inCorso.value ? 'ridistribuisco…' : 'ridistribuisci sui relay' }}
+          {{
+            invio.inCorso.value ? t('eventActions.redistributing') : t('eventActions.redistribute')
+          }}
         </button>
 
         <button
@@ -177,7 +182,7 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
           :aria-expanded="mostraJson"
           @click="mostraJson = !mostraJson"
         >
-          {{ mostraJson ? 'nascondi JSON' : 'JSON' }}
+          {{ mostraJson ? t('eventActions.hideJson') : 'JSON' }}
         </button>
 
         <p v-if="spiegazione" class="w-full text-[var(--testo-tenue)]">{{ avviso }}</p>
@@ -188,10 +193,10 @@ const avviso = computed(() => ('avviso' in azione.value ? azione.value.avviso : 
             <BaseBadge>{{ evento.tags.length }} tag</BaseBadge>
             <div class="ml-auto flex gap-2">
               <BaseButton size="sm" variant="fantasma" @click="selezionaJson">
-                seleziona tutto
+                {{ t('eventActions.selectAll') }}
               </BaseButton>
               <BaseButton size="sm" @click="copiaJson">
-                {{ copiato ? 'copiato' : 'copia JSON' }}
+                {{ copiato ? t('eventActions.copied') : t('eventActions.copyJson') }}
               </BaseButton>
             </div>
           </div>

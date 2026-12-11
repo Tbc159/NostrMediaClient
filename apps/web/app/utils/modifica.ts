@@ -19,6 +19,7 @@ import { getKindDefinition, identifier, type NostrEvent } from '@nmc/nostr-core'
  */
 
 export type AzioneEvento =
+  // `etichetta` and `avviso` are i18n keys: the component translates them.
   | { tipo: 'modifica'; rotta: string; etichetta: string }
   | { tipo: 'ripubblica'; rotta: string; etichetta: string; avviso: string }
   | { tipo: 'nessuna'; avviso: string }
@@ -54,29 +55,27 @@ export function azionePerEvento(evento: NostrEvent): AzioneEvento {
   const rotta = rottaPerKind(evento, d)
 
   if (definizione?.editable === true && rotta) {
-    return { tipo: 'modifica', rotta, etichetta: 'Modifica' }
+    return { tipo: 'modifica', rotta, etichetta: 'eventActions.edit' }
   }
 
   if (rotta) {
     return {
       tipo: 'ripubblica',
       rotta,
-      etichetta: 'Ripubblica come nuovo',
-      avviso:
-        'Gli eventi con media sono regolari, quindi immutabili: questo ne compone uno nuovo con gli stessi file, che avrà un id diverso e nessuna delle reazioni ricevute.',
+      etichetta: 'eventActions.republish',
+      avviso: 'eventActions.mediaImmutable',
     }
   }
 
   if (evento.kind === 1) {
     return {
       tipo: 'nessuna',
-      avviso:
-        'Una nota è un evento regolare: il protocollo non prevede la sostituzione. Correggerla significa chiederne la cancellazione e ripubblicarla, ottenendo un id nuovo e perdendo risposte e reazioni.',
+      avviso: 'eventActions.noteImmutable',
     }
   }
 
   return {
     tipo: 'nessuna',
-    avviso: `Questo client non ha un modulo di composizione per il kind ${evento.kind}.`,
+    avviso: 'eventActions.noComposer',
   }
 }

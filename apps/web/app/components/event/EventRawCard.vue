@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { NostrEvent } from '@nmc/nostr-core'
+const { t } = useI18n()
 
 /**
  * The fallback for the events we cannot interpret.
@@ -18,7 +19,9 @@ defineProps<{ evento: NostrEvent; motivo?: string }>()
       {{ evento.content.slice(0, 500) }}
     </p>
     <details class="mt-2">
-      <summary class="cursor-pointer text-xs text-[var(--testo-tenue)]">tag dell’evento</summary>
+      <summary class="cursor-pointer text-xs text-[var(--testo-tenue)]">
+        {{ t('cards.eventTags') }}
+      </summary>
       <pre class="mt-2 max-h-48 overflow-auto text-xs">{{
         JSON.stringify(evento.tags, null, 2)
       }}</pre>
