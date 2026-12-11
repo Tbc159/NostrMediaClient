@@ -71,6 +71,7 @@ const nomeBreve = (titolo: string): string =>
     .replace(/^-+|-+$/g, '') || 'podcast'
 
 export function useChiaveDedicata() {
+  const { t } = useI18n()
   const identita = useIdentity()
   const config = useClientConfig()
   const invio = usePublish()
@@ -107,16 +108,14 @@ export function useChiaveDedicata() {
   function backup(titolo: string): { nome: string; contenuto: string } | null {
     const c = creata.value
     if (!c) return null
-    const nome = `${nomeBreve(titolo)}-chiave.txt`
+    const nome = `${nomeBreve(titolo)}-key.txt`
     const contenuto = [
-      `Chiave del podcast «${titolo.trim()}»`,
+      t('podcastKey.backupFile.heading', { name: titolo.trim() }),
       '',
-      `Chiave pubblica (npub): ${c.npub}`,
-      `Chiave privata cifrata (NIP-49, ncryptsec): ${c.ncryptsec}`,
+      `npub: ${c.npub}`,
+      `ncryptsec (NIP-49): ${c.ncryptsec}`,
       '',
-      'La chiave cifrata si apre solo con la password scelta alla creazione.',
-      'Per accedere: NostrMediaClient → Impostazioni → Chiave privata, incolla la ncryptsec,',
-      'oppure importala in un’estensione che legge NIP-49.',
+      t('podcastKey.backupFile.howTo'),
       '',
     ].join('\n')
     return { nome, contenuto }
@@ -125,7 +124,7 @@ export function useChiaveDedicata() {
   const firmatarioNuovo = (): Firmatario => {
     const sk = segreta
     const pk = creata.value?.pubkey
-    if (!sk || !pk) throw new Error('La chiave dedicata non è più in memoria: creane una nuova.')
+    if (!sk || !pk) throw new Error(t('podcastKey.errors.gone'))
     return {
       pubkey: async () => pk,
       firma: async (template) => signWithSecretKey(plainEventTemplate(perLaFirma(template)), sk),
@@ -144,7 +143,10 @@ export function useChiaveDedicata() {
     const firmato = await identita.firma({ ...costruito, tags: fondiTag(costruito.tags, altri) })
     if (!(await invio.pubblica(firmato))) {
       throw new Error(
-        `La dichiarazione di autore (kind 10064) non è stata accettata: ${invio.errore.value ?? 'nessun relay l’ha presa'}.`,
+        t('podcastKey.errors.refused', {
+          what: t('podcastKey.what.author'),
+          why: invio.errore.value ?? t('podcastKey.errors.noRelay'),
+        }),
       )
     }
   }
@@ -157,7 +159,10 @@ export function useChiaveDedicata() {
     const firmato = await firmatarioNuovo().firma(template)
     if (!(await invio.pubblica(firmato, relays))) {
       throw new Error(
-        `${cosa} della nuova chiave non è stato accettato: ${invio.errore.value ?? 'nessun relay l’ha preso'}.`,
+        t('podcastKey.errors.refused', {
+          what: cosa,
+          why: invio.errore.value ?? t('podcastKey.errors.noRelay'),
+        }),
       )
     }
   }
@@ -171,28 +176,25 @@ export function useChiaveDedicata() {
   async function attiva(show: DatiShow): Promise<boolean> {
     const c = creata.value
     if (!c || !segreta || !password) {
-      errore.value = 'Crea prima la chiave.'
+      errore.value = t('podcastKey.errors.createFirst')
       return false
     }
     if (!messaAlSicuro.value) {
-      errore.value =
-        'Conferma di aver messo al sicuro la chiave: senza una copia, il podcast è perso.'
+      errore.value = t('podcastKey.errors.notSaved')
       return false
     }
     if (!identita.puoFirmare || !identita.pubkey) {
-      errore.value =
-        identita.motivoNonFirmabile ??
-        'Serve la tua identità personale, sbloccata: è lei a dichiararsi autrice del podcast.'
+      errore.value = identita.motivoNonFirmabile ?? t('podcastKey.errors.needPersonal')
       return false
     }
     errore.value = null
     const personale = identita.pubkey
     const now = () => Math.floor(Date.now() / 1000)
     try {
-      fase.value = 'La tua chiave dichiara di essere autrice del podcast (kind 10064)…'
+      fase.value = t('podcastKey.steps.author')
       await dichiaraAutore(c.pubkey)
 
-      fase.value = 'La nuova chiave pubblica il suo profilo (kind 0)…'
+      fase.value = t('podcastKey.steps.profile')
       await pubblicaComeNuova(
         metadataDefinition.build(
           {
@@ -204,7 +206,7 @@ export function useChiaveDedicata() {
           },
           { pubkey: c.pubkey, now: now() },
         ),
-        'Il profilo',
+        t('podcastKey.what.profile'),
       )
 
       // The lists the personal key would publish from here, on the indexers
@@ -212,26 +214,26 @@ export function useChiaveDedicata() {
       const { liste } = listeDaConfig(config.value)
       const destinazioni = destinazioniLista(config.value)
       if (liste.relay.length) {
-        fase.value = 'La nuova chiave pubblica i suoi relay (kind 10002)…'
+        fase.value = t('podcastKey.steps.relays')
         await pubblicaComeNuova(
           relayListDefinition.build({ relays: liste.relay }, { pubkey: c.pubkey, now: now() }),
-          'L’elenco dei relay',
+          t('podcastKey.what.relays'),
           destinazioni,
         )
       }
       if (liste.blossom.length) {
-        fase.value = 'La nuova chiave pubblica i suoi server Blossom (kind 10063)…'
+        fase.value = t('podcastKey.steps.blossom')
         await pubblicaComeNuova(
           blossomServersDefinition.build(
             { server: liste.blossom },
             { pubkey: c.pubkey, now: now() },
           ),
-          'L’elenco dei server Blossom',
+          t('podcastKey.what.blossom'),
           destinazioni,
         )
       }
 
-      fase.value = 'Passo alla nuova chiave…'
+      fase.value = t('podcastKey.steps.switch')
       identita.accediConChiave(toNsec(segreta), password, show.titolo.trim())
       autore.value = personale
       completata.value = true

@@ -31,6 +31,7 @@ const emit = defineEmits<{
   creata: [dati: { pubkey: string; autore: string; titolo: string }]
 }>()
 
+const { t } = useI18n()
 const identita = useIdentity()
 const profilo = useProfiloProprio()
 const chiave = useChiaveDedicata()
@@ -66,15 +67,15 @@ const nomeIdentita = computed(() =>
 function crea(): void {
   errore.value = null
   if (!nomeShow.value.trim()) {
-    errore.value = 'Scrivi il nome del podcast: la nuova chiave prende il suo nome.'
+    errore.value = t('podcastKey.errors.name')
     return
   }
   if (password.value !== passwordConferma.value) {
-    errore.value = 'Le due password non coincidono.'
+    errore.value = t('podcastKey.errors.mismatch')
     return
   }
   if (password.value.length < 8) {
-    errore.value = 'La password deve avere almeno 8 caratteri.'
+    errore.value = t('podcastKey.errors.short')
     return
   }
   chiave.genera(password.value)
@@ -89,7 +90,7 @@ async function copiaNsec(): Promise<void> {
     await navigator.clipboard.writeText(chiave.creata.value.nsec)
     copiato.value = true
   } catch {
-    errore.value = 'Il browser non ha permesso di copiare: selezionala e copiala a mano.'
+    errore.value = t('podcastKey.errors.copy')
   }
 }
 
@@ -131,20 +132,6 @@ function annulla(): void {
   scelta.value = null
 }
 
-// The personal key signs the declaration of the new podcast, so it must be
-// unlocked here: after a reload it is saved but locked.
-const passwordPersonale = ref('')
-const erroreSblocco = ref<string | null>(null)
-function sbloccaPersonale(): void {
-  erroreSblocco.value = null
-  try {
-    identita.sblocca(passwordPersonale.value)
-    passwordPersonale.value = ''
-  } catch (e) {
-    erroreSblocco.value = e instanceof Error ? e.message : String(e)
-  }
-}
-
 // The new key lives in this component's memory until it is active: leaving
 // the page loses it, so the browser asks first.
 const inSospeso = computed(() => !!chiave.creata.value && !chiave.completata.value)
@@ -156,33 +143,24 @@ onMounted(() => window.addEventListener('beforeunload', avvisaUscita))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', avvisaUscita))
 onBeforeRouteLeave(() => {
   if (!inSospeso.value) return true
-  return window.confirm(
-    'La chiave del podcast non è ancora attiva: uscendo da questa pagina la perdi. Uscire lo stesso?',
-  )
+  return window.confirm(t('podcastKey.leaveConfirm'))
 })
 </script>
 
 <template>
   <section class="flex flex-col gap-3">
-    <h3 class="font-semibold">Su quale chiave vive il podcast</h3>
-    <p class="text-sm text-[var(--testo-tenue)]">
-      Su Nostr un podcast è una chiave: scheda, episodi e identità del feed restano legati a quella
-      che scegli adesso.
-    </p>
+    <h3 class="text-lg font-semibold">{{ t('podcastKey.title') }}</h3>
+    <p class="text-sm text-[var(--testo-tenue)]">{{ t('podcastKey.explain') }}</p>
 
     <BaseAlert v-if="chiave.completata.value" tono="successo">
-      Ora sei sulla chiave del podcast «{{ nomeShow }}». La tua identità personale resta fra quelle
-      salvate in questo browser: la ritrovi in «Cambia identità», in alto.
+      {{ t('podcastKey.done', { name: nomeShow }) }}
     </BaseAlert>
 
-    <fieldset v-else class="flex flex-col gap-2 text-sm">
-      <legend class="sr-only">Su quale chiave vive il podcast</legend>
+    <fieldset v-else class="grid gap-3 sm:grid-cols-2">
+      <legend class="sr-only">{{ t('podcastKey.title') }}</legend>
       <label
-        class="superficie flex gap-3 rounded-lg border p-3"
-        :class="[
-          scelta === 'questa' && 'border-[var(--accento)]',
-          bloccoQuesta ? 'opacity-60' : 'cursor-pointer',
-        ]"
+        class="opt"
+        :class="[scelta === 'questa' && 'on', bloccoQuesta ? 'opacity-60' : 'cursor-pointer']"
       >
         <input
           v-model="scelta"
@@ -192,26 +170,16 @@ onBeforeRouteLeave(() => {
           :disabled="!!bloccoQuesta || !!chiave.creata.value"
         />
         <span class="flex flex-col gap-1">
-          <span class="font-medium">Questa identità ({{ nomeIdentita }})</span>
-          <span class="text-xs text-[var(--testo-tenue)]">
-            Il podcast diventa questa chiave. Il titolo dello show non cambia il nome del profilo, e
-            «Autore nel feed» decide come firma il feed. Un podcast per chiave.
-          </span>
-          <span v-if="bloccoQuesta" class="text-xs text-[var(--pericolo)]">{{ bloccoQuesta }}</span>
+          <strong>{{ t('podcastKey.personal', { name: nomeIdentita }) }}</strong>
+          <span class="text-sm text-[var(--testo-tenue)]">{{ t('podcastKey.personalHint') }}</span>
+          <span v-if="bloccoQuesta" class="text-sm text-[var(--pericolo)]">{{ bloccoQuesta }}</span>
         </span>
       </label>
-      <label
-        class="superficie flex cursor-pointer gap-3 rounded-lg border p-3"
-        :class="scelta === 'dedicata' && 'border-[var(--accento)]'"
-      >
+      <label class="opt cursor-pointer" :class="scelta === 'dedicata' && 'on'">
         <input v-model="scelta" type="radio" value="dedicata" class="mt-1" />
         <span class="flex flex-col gap-1">
-          <span class="font-medium">Una chiave dedicata, nuova</span>
-          <span class="text-xs text-[var(--testo-tenue)]">
-            Separa lo show dalla tua identità: puoi avere più podcast, e un giorno passarlo di mano.
-            In cambio hai una chiave in più da tenere al sicuro. La tua chiave la dichiara come suo
-            podcast, e la scheda ti nomina host.
-          </span>
+          <strong>{{ t('podcastKey.dedicated') }}</strong>
+          <span class="text-sm text-[var(--testo-tenue)]">{{ t('podcastKey.dedicatedHint') }}</span>
         </span>
       </label>
     </fieldset>
@@ -220,22 +188,22 @@ onBeforeRouteLeave(() => {
     <template v-if="scelta === 'dedicata' && !chiave.completata.value">
       <form
         v-if="!chiave.creata.value"
-        class="superficie flex flex-col gap-3 rounded-lg border p-4"
+        class="superficie flex flex-col gap-3 rounded-[var(--raggio)] border p-4"
         @submit.prevent="crea"
       >
         <BaseField
           v-if="titolo === undefined"
           v-slot="{ id }"
-          label="Nome del podcast"
+          :label="t('podcastKey.showName')"
           required
-          hint="Diventa il nome del profilo della nuova chiave."
+          :hint="t('podcastKey.showNameHint')"
         >
           <BaseInput :id="id" v-model="nomeShow" />
         </BaseField>
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Password della nuova chiave"
-          hint="La cifra in questo browser e nel file di backup. Non è recuperabile."
+          :label="t('podcastKey.password')"
+          :info="t('podcastKey.passwordInfo')"
           required
         >
           <BaseInput
@@ -258,7 +226,7 @@ onBeforeRouteLeave(() => {
           </div>
           <span :style="{ color: coloreRobustezza[robustezza.score] }">{{ robustezza.label }}</span>
         </div>
-        <BaseField v-slot="{ id }" label="Ripeti la password" required>
+        <BaseField v-slot="{ id }" :label="t('podcastKey.repeat')" required>
           <BaseInput
             :id="id"
             v-model="passwordConferma"
@@ -266,73 +234,48 @@ onBeforeRouteLeave(() => {
             autocomplete="new-password"
           />
         </BaseField>
-        <BaseButton type="submit" variant="primario" class="w-fit">Crea la chiave</BaseButton>
+        <BaseButton type="submit" variant="primario" class="w-fit">
+          {{ t('podcastKey.create') }}
+        </BaseButton>
       </form>
 
-      <div v-else class="superficie flex flex-col gap-3 rounded-lg border p-4">
+      <div v-else class="superficie flex flex-col gap-3 rounded-[var(--raggio)] border p-4">
         <BaseAlert tono="pericolo">
-          <strong>Questa è la chiave privata del podcast, e la vedi solo adesso.</strong>
-          Chi la possiede possiede il podcast, per sempre: non esiste recupero. Copiala in un
-          gestore di password, oppure scarica il backup cifrato.
+          <strong>{{ t('podcastKey.secret.title') }}</strong>
+          {{ t('podcastKey.secret.explain') }}
         </BaseAlert>
         <template v-if="chiave.creata.value.nsec">
-          <code class="break-all rounded-md bg-[var(--sfondo-alt)] p-2 text-xs">
+          <code class="break-all rounded-xl bg-[var(--sfondo-alt)] p-3 text-xs">
             {{ chiave.creata.value.nsec }}
           </code>
           <div class="flex flex-wrap gap-2">
             <BaseButton size="sm" @click="copiaNsec">
-              {{ copiato ? 'Copiata' : 'Copia la nsec' }}
+              {{ copiato ? t('podcastKey.copied') : t('podcastKey.copy') }}
             </BaseButton>
-            <BaseButton size="sm" @click="scaricaBackup">Scarica il backup cifrato</BaseButton>
+            <BaseButton size="sm" @click="scaricaBackup">{{ t('podcastKey.backup') }}</BaseButton>
             <BaseButton size="sm" variant="fantasma" @click="chiave.nascondiNsec()">
-              Nascondi
+              {{ t('podcastKey.hide') }}
             </BaseButton>
           </div>
         </template>
         <p v-else class="text-sm text-[var(--testo-tenue)]">
-          La nsec non è più visibile.
-          <button type="button" class="underline" @click="scaricaBackup">
-            Scarica il backup cifrato
+          {{ t('podcastKey.hidden') }}
+          <button type="button" class="text-[var(--link)] underline" @click="scaricaBackup">
+            {{ t('podcastKey.backup') }}
           </button>
-          se non l’hai ancora salvata.
         </p>
         <p class="text-xs text-[var(--testo-tenue)]">
-          Chiave pubblica del podcast:
+          {{ t('podcastKey.publicKey') }}
           <code class="break-all">{{ chiave.creata.value.npub }}</code>
         </p>
-        <label class="flex items-center gap-2 text-sm">
+        <label class="flex items-center gap-2">
           <input v-model="chiave.messaAlSicuro.value" type="checkbox" />
-          Ho messo al sicuro la chiave del podcast
+          {{ t('podcastKey.saved') }}
         </label>
-        <p class="text-xs text-[var(--testo-tenue)]">
-          Non lasciare questa pagina prima di aver proseguito: finché non è attiva, la nuova chiave
-          esiste solo qui.
+        <p class="text-xs text-[var(--testo-tenue)]">{{ t('podcastKey.dontLeave') }}</p>
+        <p class="text-sm text-[var(--testo-tenue)]">
+          {{ t('podcastKey.personalSigns', { name: nomeIdentita }) }}
         </p>
-        <div
-          v-if="!identita.puoFirmare"
-          class="flex flex-col gap-2 rounded-md border border-[var(--avviso)] p-3 text-sm"
-        >
-          <p>
-            Per proseguire serve la tua chiave personale ({{ nomeIdentita }}): è lei a dichiarare il
-            nuovo podcast. {{ identita.motivoNonFirmabile }}
-          </p>
-          <form
-            v-if="identita.modo === 'locale' && !identita.sbloccato"
-            class="flex flex-wrap items-end gap-2"
-            @submit.prevent="sbloccaPersonale"
-          >
-            <BaseField v-slot="{ id }" label="Password della tua chiave personale">
-              <BaseInput
-                :id="id"
-                v-model="passwordPersonale"
-                type="password"
-                autocomplete="current-password"
-              />
-            </BaseField>
-            <BaseButton type="submit" size="sm">Sblocca</BaseButton>
-          </form>
-          <p v-if="erroreSblocco" class="text-[var(--pericolo)]">{{ erroreSblocco }}</p>
-        </div>
         <div class="flex flex-wrap items-center gap-2">
           <BaseButton
             variant="primario"
@@ -340,9 +283,11 @@ onBeforeRouteLeave(() => {
             :disabled="!chiave.messaAlSicuro.value || !identita.puoFirmare"
             @click="prosegui"
           >
-            Prosegui con la nuova chiave
+            {{ t('podcastKey.continue') }}
           </BaseButton>
-          <BaseButton variant="fantasma" :disabled="inCorso" @click="annulla">Annulla</BaseButton>
+          <BaseButton variant="fantasma" :disabled="inCorso" @click="annulla">
+            {{ t('picker.cancel') }}
+          </BaseButton>
         </div>
         <p v-if="chiave.fase.value" class="text-sm" aria-live="polite">{{ chiave.fase.value }}</p>
       </div>
@@ -353,3 +298,18 @@ onBeforeRouteLeave(() => {
     </BaseAlert>
   </section>
 </template>
+
+<style scoped>
+.opt {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--bordo);
+  border-radius: var(--raggio);
+  background: var(--superficie);
+}
+.opt.on {
+  border-color: var(--accento-forte);
+  box-shadow: 0 0 0 2px var(--accento-tenue);
+}
+</style>

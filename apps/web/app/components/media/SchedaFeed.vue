@@ -24,14 +24,15 @@ defineProps<{
   nomeProfilo?: string | null
 }>()
 
-const tipi = [
-  { value: 'episodic', label: 'Episodico: dal più recente' },
-  { value: 'serial', label: 'Seriale: dal primo, in ordine' },
-]
-const tipiDestinatario = [
+const { t } = useI18n()
+const tipi = computed(() => [
+  { value: 'episodic', label: t('feedDetails.episodic') },
+  { value: 'serial', label: t('feedDetails.serial') },
+])
+const tipiDestinatario = computed(() => [
   { value: 'lnaddress', label: 'Lightning address' },
-  { value: 'node', label: 'Nodo (keysend)' },
-]
+  { value: 'node', label: t('feedDetails.node') },
+])
 const ruoli = ['host', 'cohost', 'guest', 'producer', 'editor', 'composer', 'cover art designer']
 
 // ── the split ────────────────────────────────────────────────────────────
@@ -80,16 +81,14 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
 </script>
 
 <template>
-  <details class="superficie rounded-md border p-3">
-    <summary class="cursor-pointer text-sm font-medium">
-      Feed: autore, ordine, boost, sostegno e persone
-    </summary>
+  <details class="superficie rounded-[var(--raggio)] border p-4">
+    <summary class="cursor-pointer font-medium">{{ t('feedDetails.summary') }}</summary>
     <div class="mt-3 flex flex-col gap-4 text-sm">
       <div class="grid gap-3 sm:grid-cols-2">
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Autore nel feed"
-          hint="Come firma il feed (itunes:author). Vuoto: il nome del profilo."
+          :label="t('feedDetails.author')"
+          :info="t('feedDetails.authorInfo')"
         >
           <BaseInput
             :id="id"
@@ -100,8 +99,8 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
         </BaseField>
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Tipo"
-          hint="Seriale: le app propongono gli episodi dal primo."
+          :label="t('feedDetails.type')"
+          :info="t('feedDetails.typeInfo')"
         >
           <BaseSelect :id="id" v-model="tipo" :options="tipi" :described-by="describedBy" />
         </BaseField>
@@ -110,38 +109,38 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
       <!-- ── value ── -->
       <div class="flex flex-col gap-2">
         <p class="font-medium">
-          Ripartizione dei boost Lightning
+          {{ t('feedDetails.value') }}
           <span class="font-normal text-[var(--testo-tenue)]">
-            — a chi Fountain e gli altri lettori mandano i sat
+            — {{ t('feedDetails.valueHint') }}
           </span>
         </p>
         <div
           v-for="(d, i) in destinatari"
           :key="i"
-          class="superficie grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_auto_2fr_5rem_auto]"
+          class="superficie grid gap-2 rounded-xl border p-2 sm:grid-cols-[1fr_auto_2fr_5rem_auto]"
         >
           <input
             :value="d.nome"
-            :aria-label="`Nome del destinatario ${i + 1}`"
-            placeholder="Nome"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.recipientName', { n: i + 1 })"
+            :placeholder="t('feedDetails.name')"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaDestinatario(i, { nome: valoreInput($event) })"
           />
           <select
             :value="d.tipo"
-            :aria-label="`Tipo del destinatario ${i + 1}`"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.recipientType', { n: i + 1 })"
+            class="superficie rounded-xl border px-3 py-2"
             @change="aggiornaDestinatario(i, { tipo: valoreInput($event) })"
           >
-            <option v-for="t in tipiDestinatario" :key="t.value" :value="t.value">
-              {{ t.label }}
+            <option v-for="o in tipiDestinatario" :key="o.value" :value="o.value">
+              {{ o.label }}
             </option>
           </select>
           <input
             :value="d.indirizzo"
-            :aria-label="`Indirizzo del destinatario ${i + 1}`"
-            :placeholder="d.tipo === 'node' ? 'chiave pubblica del nodo' : 'nome@wallet.com'"
-            class="superficie rounded-md border px-2 py-1 font-mono text-xs"
+            :aria-label="t('feedDetails.recipientAddress', { n: i + 1 })"
+            :placeholder="d.tipo === 'node' ? t('feedDetails.nodeKey') : 'name@wallet.com'"
+            class="superficie rounded-xl border px-3 py-2 font-mono text-xs"
             @input="aggiornaDestinatario(i, { indirizzo: valoreInput($event) })"
           />
           <input
@@ -149,8 +148,8 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
             type="number"
             min="1"
             step="1"
-            :aria-label="`Quota del destinatario ${i + 1}`"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.recipientShare', { n: i + 1 })"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaDestinatario(i, { quota: Number(valoreInput($event)) })"
           />
           <span class="flex items-center gap-2 text-xs">
@@ -158,24 +157,24 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
             <button
               type="button"
               class="underline"
-              :aria-label="`Togli ${d.nome || 'il destinatario'}`"
+              :aria-label="t('feedDetails.removeNamed', { name: d.nome || '—' })"
               @click="togliDestinatario(i)"
             >
-              togli
+              {{ t('feedDetails.remove') }}
             </button>
           </span>
         </div>
         <p v-if="destinatari.length" class="text-xs text-[var(--testo-tenue)]">
-          Quote totali: {{ totaleQuote }}. Sono proporzioni, non percentuali: contano i rapporti.
+          {{ t('feedDetails.shares', { n: totaleQuote }) }}
         </p>
         <BaseButton size="sm" class="w-fit" @click="aggiungiDestinatario">
-          Aggiungi un destinatario
+          {{ t('feedDetails.addRecipient') }}
         </BaseButton>
       </div>
 
       <!-- ── funding ── -->
       <div class="flex flex-col gap-2">
-        <p class="font-medium">Dove sostenere lo show</p>
+        <p class="font-medium">{{ t('feedDetails.funding') }}</p>
         <div
           v-for="(f, i) in finanziamenti"
           :key="i"
@@ -183,16 +182,16 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
         >
           <input
             :value="f.url"
-            :aria-label="`Link di sostegno ${i + 1}`"
+            :aria-label="t('feedDetails.fundingLink', { n: i + 1 })"
             placeholder="https://…"
-            class="superficie rounded-md border px-2 py-1"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaFinanziamento(i, { url: valoreInput($event) })"
           />
           <input
             :value="f.testo ?? ''"
-            :aria-label="`Testo del link di sostegno ${i + 1}`"
-            placeholder="Sostienici"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.fundingText', { n: i + 1 })"
+            :placeholder="t('feedDetails.supportUs')"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaFinanziamento(i, { testo: valoreInput($event) })"
           />
           <button
@@ -200,7 +199,7 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
             class="text-xs underline"
             @click="finanziamenti = finanziamenti.filter((_, k) => k !== i)"
           >
-            togli
+            {{ t('feedDetails.remove') }}
           </button>
         </div>
         <BaseButton
@@ -208,45 +207,45 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
           class="w-fit"
           @click="finanziamenti = [...finanziamenti, { url: '', testo: '' }]"
         >
-          Aggiungi un link
+          {{ t('feedDetails.addLink') }}
         </BaseButton>
       </div>
 
       <!-- ── people ── -->
       <div class="flex flex-col gap-2">
-        <p class="font-medium">Persone</p>
+        <p class="font-medium">{{ t('feedDetails.people') }}</p>
         <div
           v-for="(p, i) in persone"
           :key="i"
-          class="superficie grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_auto_1fr_1fr_auto]"
+          class="superficie grid gap-2 rounded-xl border p-2 sm:grid-cols-[1fr_auto_1fr_1fr_auto]"
         >
           <input
             :value="p.nome"
-            :aria-label="`Nome della persona ${i + 1}`"
-            placeholder="Nome"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.personName', { n: i + 1 })"
+            :placeholder="t('feedDetails.name')"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaPersona(i, { nome: valoreInput($event) })"
           />
           <select
             :value="p.ruolo ?? 'host'"
-            :aria-label="`Ruolo della persona ${i + 1}`"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.personRole', { n: i + 1 })"
+            class="superficie rounded-xl border px-3 py-2"
             @change="aggiornaPersona(i, { ruolo: valoreInput($event) })"
           >
             <option v-for="r in ruoli" :key="r" :value="r">{{ r }}</option>
           </select>
           <input
             :value="p.immagine ?? ''"
-            :aria-label="`Immagine della persona ${i + 1}`"
-            placeholder="Immagine (URL)"
-            class="superficie rounded-md border px-2 py-1"
+            :aria-label="t('feedDetails.personImage', { n: i + 1 })"
+            :placeholder="t('feedDetails.imageUrl')"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaPersona(i, { immagine: valoreInput($event) })"
           />
           <input
             :value="p.link ?? ''"
-            :aria-label="`Link della persona ${i + 1}`"
+            :aria-label="t('feedDetails.personLink', { n: i + 1 })"
             placeholder="Link"
-            class="superficie rounded-md border px-2 py-1"
+            class="superficie rounded-xl border px-3 py-2"
             @input="aggiornaPersona(i, { link: valoreInput($event) })"
           />
           <button
@@ -254,7 +253,7 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
             class="text-xs underline"
             @click="persone = persone.filter((_, k) => k !== i)"
           >
-            togli
+            {{ t('feedDetails.remove') }}
           </button>
         </div>
         <BaseButton
@@ -262,7 +261,7 @@ const valoreInput = (e: Event): string => (e.target as HTMLInputElement).value
           class="w-fit"
           @click="persone = [...persone, { nome: '', ruolo: 'host' }]"
         >
-          Aggiungi una persona
+          {{ t('feedDetails.addPerson') }}
         </BaseButton>
       </div>
     </div>

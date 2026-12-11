@@ -65,14 +65,16 @@ watch(
   { immediate: true },
 )
 
+const { t } = useI18n()
 const conforme = computed(() => copertinaConforme(misure.value))
 const giudizio = computed(() => {
   const m = misure.value
   if (!m) return null
-  if (conforme.value) return `${m.larghezza}×${m.altezza} — va bene per tutte le piattaforme`
-  if (m.larghezza !== m.altezza) return `${m.larghezza}×${m.altezza} — non è quadrata`
-  if (m.larghezza < 1400) return `${m.larghezza}×${m.altezza} — sotto i 1400 px`
-  return `${m.larghezza}×${m.altezza} — sopra i 3000 px`
+  const size = `${m.larghezza}×${m.altezza}`
+  if (conforme.value) return t('cover.ok', { size })
+  if (m.larghezza !== m.altezza) return t('cover.notSquare', { size })
+  if (m.larghezza < 1400) return t('cover.tooSmall', { size })
+  return t('cover.tooBig', { size })
 })
 
 // ── Cropping and uploading ────────────────────────────────────────────────
@@ -110,7 +112,7 @@ async function caricaRitagliata(blob: Blob): Promise<void> {
     url.value = descrittore.url
     sorgenteRitaglio.value = null
   } catch (e) {
-    errore.value = `Copertina non caricata: ${e instanceof Error ? e.message : String(e)}`
+    errore.value = t('cover.failed', { why: e instanceof Error ? e.message : String(e) })
   } finally {
     inCorso.value = false
   }
@@ -125,15 +127,15 @@ async function caricaRitagliata(blob: Blob): Promise<void> {
           <BaseInput
             :id="id"
             v-model="url"
-            placeholder="https://…/copertina.jpg"
+            placeholder="https://…/cover.jpg"
             :described-by="describedBy"
           />
         </div>
         <label
-          class="superficie cursor-pointer rounded-md border px-3 py-2 text-sm"
+          class="superficie inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold"
           :class="!puoCaricare || inCorso ? 'opacity-50' : ''"
         >
-          {{ inCorso ? 'Carico…' : 'Carica un’immagine' }}
+          {{ inCorso ? t('image.uploading') : t('image.uploadFile') }}
           <input
             type="file"
             accept="image/*"
@@ -148,21 +150,20 @@ async function caricaRitagliata(blob: Blob): Promise<void> {
           :disabled="!puoCaricare || inCorso"
           @click="ritagliaCorrente"
         >
-          Ritaglia
+          {{ t('cover.crop') }}
         </BaseButton>
       </div>
 
       <div v-if="url.trim()" class="mt-2 flex flex-wrap items-center gap-3">
-        <img :src="url" alt="" class="h-24 w-24 rounded-md border object-cover" />
+        <img :src="url" alt="" class="h-24 w-24 rounded-xl border object-cover" />
         <p class="text-xs">
-          <BaseBadge v-if="misurando">misuro…</BaseBadge>
+          <BaseBadge v-if="misurando">{{ t('cover.measuring') }}</BaseBadge>
           <BaseBadge v-else-if="giudizio" :tono="conforme ? 'successo' : 'avviso'">
             {{ giudizio }}
           </BaseBadge>
-          <BaseBadge v-else tono="avviso">non misurabile: controlla l’indirizzo</BaseBadge>
+          <BaseBadge v-else tono="avviso">{{ t('cover.unreadable') }}</BaseBadge>
           <span v-if="giudizio && !conforme" class="mt-1 block text-[var(--testo-tenue)]">
-            Apple, Amazon, Spotify e YouTube vogliono un quadrato da 1400 a 3000 px: «Ritaglia» la
-            sistema.
+            {{ t('cover.platforms') }}
           </span>
         </p>
       </div>
@@ -177,7 +178,7 @@ async function caricaRitagliata(blob: Blob): Promise<void> {
 
     <BaseAlert v-if="errore" tono="pericolo">{{ errore }}</BaseAlert>
     <p v-if="!puoCaricare" class="text-xs text-[var(--testo-tenue)]">
-      Per caricare un’immagine serve una chiave che firmi e un server Blossom nelle impostazioni.
+      {{ t('cover.cannotUpload') }}
     </p>
   </div>
 </template>

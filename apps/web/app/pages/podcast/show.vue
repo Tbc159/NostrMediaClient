@@ -3,35 +3,33 @@ import {
   CATEGORIE_APPLE,
   MAX_CATEGORIE,
   PIATTAFORME,
-  chiama,
   fileSuBlossom,
   getKindDefinition,
   parsePublicKeyInput,
   podcastGuidPerUrl,
-  riassumiFeedPodcast,
   toNpub,
-  urlFeedPodcast,
   type CategoriaPodcast,
-  type Firmatario,
   type Persona,
   type TipoPodcast,
   type Valore,
 } from '@nmc/nostr-core'
 import type { SceltaChiave } from '~/composables/useChiaveDedicata'
-import { useDeleghe } from '~/stores/deleghe'
-import { useMediaManager } from '~/stores/mediamanager'
 import { useProfiloProprio } from '~/stores/profiloProprio'
 
 /**
- * Podcast → Show: the podcast's card (kind 10154), the key it lives on, and
- * the podcasts this identity is an author of (kind 10064). Moved here from
- * the profile page as it was; the redesign comes in the following commits.
+ * Podcast → Show: the key the podcast lives on, the card (kind 10154) the apps
+ * read, and the podcasts this identity is an author of (kind 10064).
+ *
+ * The key is asked only for a podcast that does not exist yet. An identity
+ * that already has a card can start another podcast only on a dedicated key:
+ * one podcast per key, as NIP-F4 models it.
  */
-useHead({ title: 'Podcast · NostrPad' })
+const { t } = useI18n()
+useHead({ title: () => `${t('nav.podcast')} · ${t('brand')}` })
 
 const identita = useIdentity()
 const profiloProprio = useProfiloProprio()
-const servizio = useMediaManager()
+const unlock = useUnlock()
 
 onMounted(() => {
   if (identita.pubkey) {
@@ -64,7 +62,6 @@ const tagExtraAutore = conservatiAutore.tags
 const podcastDiCuiSonoAutore = ref<string[]>([])
 const nuovoPodcast = ref('')
 const erroreAutore = ref<string | null>(null)
-const mostraAutore = ref(false)
 const rotta = useRoute()
 
 async function caricaAutore(): Promise<void> {
@@ -75,7 +72,6 @@ async function caricaAutore(): Promise<void> {
   try {
     podcastDiCuiSonoAutore.value = definizione.parse(trovato).podcasts
     conservatiAutore.fotografa(definizione, trovato, { podcasts: podcastDiCuiSonoAutore.value })
-    mostraAutore.value = podcastDiCuiSonoAutore.value.length > 0
   } catch {
     // A malformed list: we start again from empty instead of blocking the profile.
   }
@@ -101,7 +97,7 @@ function togliPodcast(hex: string): void {
 function componiAutore(): void {
   const definizione = getKindDefinition(10064)
   if (!definizione) {
-    bozzaAutore.errore.value = 'Kind 10064 non registrato.'
+    bozzaAutore.errore.value = 'Kind 10064?'
     return
   }
   bozzaAutore.costruisci(
@@ -118,7 +114,6 @@ onMounted(() => {
   const suggerito = rotta.query['autore-di']
   if (typeof suggerito === 'string' && suggerito) {
     nuovoPodcast.value = suggerito
-    mostraAutore.value = true
   }
 })
 
@@ -161,7 +156,7 @@ const schedaDaRidistribuire = computed(() =>
 async function ridistribuisciPodcast(): Promise<void> {
   const evento = schedaDaRidistribuire.value
   if (!evento) return
-  await ridistribuzionePodcast.ridistribuisci([{ evento, etichetta: 'Scheda del podcast' }])
+  await ridistribuzionePodcast.ridistribuisci([{ evento, etichetta: t('show.card.title') }])
 }
 
 const podcastTitolo = ref('')
@@ -186,7 +181,6 @@ const copertinaAltrove = computed(() => {
 const podcastSiti = ref<string[]>([])
 const nuovoSito = ref('')
 const haPodcast = ref(false)
-const mostraPodcast = ref(false)
 
 /*
  * The feed: its stable address and identity, and what NIP-F4 does not cover.
@@ -245,16 +239,16 @@ function togliCategoria(i: number): void {
 const etichettaCategoria = (c: CategoriaPodcast): string =>
   c.sotto ? `${c.principale} › ${c.sotto}` : c.principale
 
-/** The name of the platform a website belongs to, from the domain; otherwise «sito». */
+/** The name of the platform a website belongs to, from the domain; otherwise «website». */
 function etichettaSito(url: string): string {
   try {
     const host = new URL(url).hostname.toLowerCase()
     const p = PIATTAFORME.find((x) =>
       x.dominiShow.some((d) => host === d || host.endsWith(`.${d}`)),
     )
-    return p ? p.nome : 'sito'
+    return p ? p.nome : t('show.card.website')
   } catch {
-    return 'sito'
+    return t('show.card.website')
   }
 }
 
@@ -304,33 +298,9 @@ function togliAutorePodcast(hex: string): void {
 }
 
 /*
- * Who signs the card.
- *
- * The card sits on the podcast's key. When that key is another one — a desk
- * open in another session — the delegation is chosen here, and the card being
- * edited is *its*, not your own: that is why changing signer reloads the form
- * from the right key.
+ * Who signs: this key for now. Signing through another identity (a desk
+ * opened elsewhere, NIP-46) is shown as coming soon.
  */
-const deleghe = useDeleghe()
-const firmaPodcastCon = ref('')
-onMounted(() => deleghe.carica())
-const delegaPodcast = computed(() =>
-  firmaPodcastCon.value
-    ? deleghe.elenco.find((d) => d.pubkey === firmaPodcastCon.value)
-    : undefined,
-)
-const scelteFirmaPodcast = computed(() => [
-  { value: '', label: 'La mia chiave' },
-  ...deleghe.elenco.map((d) => ({ value: d.pubkey, label: d.etichetta })),
-])
-const firmatarioPodcast = computed<Firmatario | undefined>(() => {
-  const pubkey = firmaPodcastCon.value
-  if (!pubkey) return undefined
-  return {
-    pubkey: () => Promise.resolve(pubkey),
-    firma: (template) => deleghe.firma(pubkey, template),
-  }
-})
 
 /*
  * Which key the podcast lives on, asked before the first card on this key.
@@ -343,10 +313,41 @@ const dedicataProfilo = ref<{ pubkey: string; autore: string; titolo: string } |
 const serveSceltaChiave = computed(
   () =>
     !haPodcast.value &&
-    !firmaPodcastCon.value &&
     sceltaChiavePodcast.value !== 'questa' &&
     dedicataProfilo.value?.pubkey !== identita.pubkey,
 )
+
+/**
+ * Another podcast, from an identity that has one already: only on a new,
+ * dedicated key. The personal choice is shown, and closed.
+ */
+const altroPodcast = ref(false)
+const altroScelta = ref<SceltaChiave | null>('dedicata')
+function altroCreato(dati: { pubkey: string; autore: string; titolo: string }): void {
+  altroPodcast.value = false
+  chiaveDedicataCreata(dati)
+}
+
+/** The encrypted key, as a file: the same backup the key had when it was created. */
+function scaricaBackup(): void {
+  const ncryptsec = identita.chiaveCifrata
+  if (!ncryptsec || !identita.npub) return
+  const testo = [
+    t('podcastKey.backupFile.heading', { name: podcastTitolo.value || identita.npub }),
+    '',
+    `npub: ${identita.npub}`,
+    `ncryptsec (NIP-49): ${ncryptsec}`,
+    '',
+    t('podcastKey.backupFile.howTo'),
+    '',
+  ].join('\n')
+  const url = URL.createObjectURL(new Blob([testo], { type: 'text/plain' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'podcast-key.txt'
+  a.click()
+  URL.revokeObjectURL(url)
+}
 
 /** A new dedicated key starts its card with the show's name and the personal key as host. */
 function applicaDedicata(): void {
@@ -356,19 +357,12 @@ function applicaDedicata(): void {
   if (!podcastAutori.value.some((a) => a.pubkey === d.autore)) {
     podcastAutori.value = [...podcastAutori.value, { pubkey: d.autore, role: 'host' }]
   }
-  mostraPodcast.value = true
 }
 
 function chiaveDedicataCreata(dati: { pubkey: string; autore: string; titolo: string }): void {
   dedicataProfilo.value = dati
   applicaDedicata()
 }
-
-watch(firmaPodcastCon, () => {
-  bozzaPodcast.firmato.value = null
-  bozzaPodcast.template.value = null
-  void caricaPodcast()
-})
 
 function svuotaPodcast(): void {
   podcastTitolo.value = ''
@@ -394,11 +388,7 @@ function svuotaPodcast(): void {
 
 async function caricaPodcast(): Promise<void> {
   svuotaPodcast()
-  const trovato = await podcastEsistente.perCoordinata(
-    10154,
-    undefined,
-    firmaPodcastCon.value || undefined,
-  )
+  const trovato = await podcastEsistente.perCoordinata(10154)
   if (!trovato) {
     applicaDedicata()
     return
@@ -451,7 +441,6 @@ async function caricaPodcast(): Promise<void> {
       finanziamenti: dati.finanziamenti,
     })
     haPodcast.value = true
-    mostraPodcast.value = true
   } catch {
     // A malformed card: the form is left empty instead of blocking the profile.
   }
@@ -461,34 +450,20 @@ async function caricaPodcast(): Promise<void> {
  * The show's `podcast:guid`, for a card that has none: written once, never
  * recomputed.
  *
- * A card already on the relays has been served by the feed service, which
- * gave it the identity of its technical address — and whoever indexed the
- * show (Podcast Index, Fountain) knows it by that one. It is inherited: read
- * from the feed itself, or computed the way the service computes it when the
- * feed cannot be read. Taking it from the stable address instead would make
- * the same show another podcast the day the address is added. Only a new card
- * takes it from its stable address.
+ * A new card with a stable address takes it from that address. A card already
+ * on the relays may have had its feed published already, with the identity
+ * of the address it was served at: that one is written into the card by the
+ * next feed publication (Feed tab), not guessed here.
  */
 async function identitaDaScrivere(feedUrl: string): Promise<string | null> {
-  const pubkey = firmaPodcastCon.value || identita.pubkey
-  if (haPodcast.value && pubkey && servizio.configurato) {
-    const tecnico = urlFeedPodcast(servizio.baseUrl, pubkey)
-    try {
-      const r = await chiama(tecnico, { headers: { accept: 'application/rss+xml' } })
-      const dichiarata = r.ok ? riassumiFeedPodcast(await r.text()).podcastGuid : null
-      if (dichiarata) return dichiarata
-    } catch {
-      // Unreachable from here: the same value, computed.
-    }
-    return podcastGuidPerUrl(tecnico)
-  }
+  if (haPodcast.value) return null
   return feedUrl ? podcastGuidPerUrl(feedUrl) : null
 }
 
 async function componiPodcast(): Promise<void> {
   const definizione = getKindDefinition(10154)
   if (!definizione) {
-    bozzaPodcast.errore.value = 'Kind 10154 non registrato.'
+    bozzaPodcast.errore.value = 'Kind 10154?'
     return
   }
   const feedUrl = podcastFeedUrl.value.trim()
@@ -538,451 +513,463 @@ const podcastCompleto = computed(
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
-    <ClientOnly>
-      <SenzaIdentita v-if="!identita.autenticato" cosa="il podcast" />
+  <ClientOnly>
+    <SenzaIdentita v-if="!identita.autenticato" :cosa="t('show.what')" />
 
-      <template v-else>
-        <!-- ─────────── Podcast (NIP-F4) ─────────── -->
-        <BaseCard
-          title="Podcast"
-          subtitle="Kind 10154. Serve solo se pubblichi episodi: i lettori di podcast leggono questa scheda e ignorano il profilo."
-        >
-          <details
-            :open="mostraPodcast"
-            @toggle="mostraPodcast = ($event.target as HTMLDetailsElement).open"
-          >
-            <summary class="cursor-pointer text-sm">
-              {{
-                haPodcast
-                  ? 'Modifica la scheda del podcast'
-                  : 'Dichiara un podcast su questa chiave'
-              }}
-            </summary>
-
-            <div class="mt-4 flex flex-col gap-4">
-              <!-- ── Who signs ── -->
-              <BaseField
-                v-if="deleghe.elenco.length"
-                v-slot="{ id }"
-                label="Chi firma"
-                hint="La scheda sta sulla chiave del podcast. Con una delega la firma chi tiene quella chiave, e il form mostra la sua scheda, non la tua."
+    <div v-else class="split">
+      <div class="flex flex-col gap-6">
+        <!-- ── The key ── -->
+        <BaseCard v-if="haPodcast && !altroPodcast" :title="t('podcastKey.title')">
+          <div class="flex flex-col gap-3">
+            <p class="text-sm text-[var(--testo-tenue)]">{{ t('show.key.existing') }}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <code class="superficie min-w-0 truncate rounded-xl border px-3 py-2 text-xs">
+                {{ identita.npub }}
+              </code>
+              <BaseButton
+                v-if="identita.modo === 'locale' && identita.chiaveCifrata"
+                size="sm"
+                @click="scaricaBackup"
               >
-                <BaseSelect :id="id" v-model="firmaPodcastCon" :options="scelteFirmaPodcast" />
-              </BaseField>
-              <BaseAlert v-if="delegaPodcast" tono="avviso">
-                La scheda risulterà pubblicata da
-                <strong>{{ delegaPodcast.etichetta }}:</strong>
-                sostituisce la sua, non la tua. Dall’altra parte qualcuno deve approvarla.
-              </BaseAlert>
-
-              <MediaChiavePodcast
-                v-if="serveSceltaChiave || dedicataProfilo"
-                v-model="sceltaChiavePodcast"
-                @creata="chiaveDedicataCreata"
-              />
+                {{ t('podcastKey.backup') }}
+              </BaseButton>
+              <BaseButton v-if="identita.bloccata" size="sm" @click="unlock.ask()">
+                <AppIcon name="lock" :size="16" />
+                {{ t('settings.identity.unlock') }}
+              </BaseButton>
             </div>
-
-            <form
-              v-if="!serveSceltaChiave"
-              class="mt-4 flex flex-col gap-4"
-              @submit.prevent="componiPodcast"
+            <button
+              type="button"
+              class="w-fit text-sm text-[var(--link)] underline"
+              @click="altroPodcast = true"
             >
-              <BaseAlert tono="avviso">
-                <strong>Per NIP-F4 il podcast è la chiave stessa:</strong>
-                questa scheda dice che
-                <em>questa identità</em>
-                è un podcast.
-              </BaseAlert>
+              {{ t('show.key.another') }}
+            </button>
+          </div>
+        </BaseCard>
 
-              <BaseField v-slot="{ id, describedBy }" label="Titolo del podcast" required>
-                <BaseInput :id="id" v-model="podcastTitolo" :described-by="describedBy" />
-              </BaseField>
+        <BaseCard v-if="altroPodcast">
+          <MediaChiavePodcast
+            v-model="altroScelta"
+            :blocco-questa="t('show.key.oneEach')"
+            @creata="altroCreato"
+          />
+          <BaseButton variant="fantasma" class="mt-3 w-fit" @click="altroPodcast = false">
+            {{ t('picker.cancel') }}
+          </BaseButton>
+        </BaseCard>
 
+        <BaseCard v-else-if="serveSceltaChiave">
+          <MediaChiavePodcast v-model="sceltaChiavePodcast" @creata="chiaveDedicataCreata" />
+        </BaseCard>
+
+        <BaseAlert v-if="dedicataProfilo?.pubkey === identita.pubkey && !haPodcast" tono="successo">
+          {{ t('show.key.onNewKey', { name: dedicataProfilo.titolo }) }}
+        </BaseAlert>
+
+        <!-- ── Who signs: this key; delegation is coming soon ── -->
+        <BaseCard v-if="!serveSceltaChiave && !altroPodcast">
+          <BaseField v-slot="{ id }" :label="t('show.signer.label')" :info="t('show.signer.info')">
+            <select :id="id" class="superficie min-h-11 w-full rounded-xl border px-3">
+              <option>{{ t('show.signer.thisKey') }}</option>
+              <option disabled>{{ t('show.signer.delegation') }}</option>
+            </select>
+          </BaseField>
+        </BaseCard>
+        <div v-if="!serveSceltaChiave && !altroPodcast" class="flex flex-col gap-3">
+          <BaseAlert tono="avviso">
+            <strong>{{ t('common.comingSoon') }}</strong>
+            · {{ t('show.ask.soon') }}
+          </BaseAlert>
+          <fieldset disabled class="soonset">
+            <BaseCard :title="t('show.ask.title')" :subtitle="t('show.ask.subtitle')">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <BaseField v-slot="{ id }" :label="t('show.ask.author')">
+                  <BaseInput :id="id" model-value="" placeholder="npub1…" />
+                </BaseField>
+                <BaseField v-slot="{ id }" :label="t('show.ask.desk')">
+                  <BaseInput :id="id" model-value="" placeholder="bunker://…" />
+                </BaseField>
+              </div>
+              <BaseButton variant="primario" class="mt-3">{{ t('show.ask.connect') }}</BaseButton>
+            </BaseCard>
+          </fieldset>
+        </div>
+
+        <!-- ── The card ── -->
+        <BaseCard
+          v-if="!serveSceltaChiave && !altroPodcast"
+          :title="t('show.card.title')"
+          :subtitle="t('show.card.subtitle')"
+        >
+          <form class="flex flex-col gap-4" @submit.prevent="componiPodcast">
+            <BaseField v-slot="{ id, describedBy }" :label="t('show.card.name')" required>
+              <BaseInput :id="id" v-model="podcastTitolo" :described-by="describedBy" />
+            </BaseField>
+
+            <BaseField
+              v-slot="{ id, describedBy }"
+              :label="t('show.card.description')"
+              required
+              :info="t('show.card.descriptionInfo')"
+            >
+              <BaseTextarea
+                :id="id"
+                v-model="podcastDescrizione"
+                :rows="3"
+                :described-by="describedBy"
+              />
+            </BaseField>
+
+            <div class="grid gap-3 sm:grid-cols-2">
               <BaseField
                 v-slot="{ id, describedBy }"
-                label="Descrizione"
-                required
-                hint="Obbligatoria per NIP-F4: è quella che i lettori mostrano nell’elenco degli show."
+                :label="t('show.card.language')"
+                :info="t('show.card.languageInfo')"
               >
-                <BaseTextarea
+                <BaseInput
                   :id="id"
-                  v-model="podcastDescrizione"
-                  :rows="3"
+                  v-model="podcastLingua"
+                  placeholder="en"
                   :described-by="describedBy"
                 />
               </BaseField>
-
-              <MediaCopertinaQuadrata
-                v-model="podcastImmagine"
-                label="Copertina"
-                required
-                hint="Obbligatoria per NIP-F4. Le piattaforme la vogliono quadrata, da 1400 a 3000 px: «Carica» e «Ritaglia» la sistemano."
-              />
-              <BaseAlert v-if="copertinaAltrove" tono="avviso">
-                La copertina è ancora su {{ copertinaAltrove }}: se chiudi l’account del vecchio
-                host, sparisce. Scaricala e caricala di nuovo con «Carica», poi pubblica la scheda.
-              </BaseAlert>
-
-              <!-- ── Category, language, explicit ── -->
-              <div class="flex flex-col gap-2">
-                <p class="text-sm font-medium">
-                  Categoria
-                  <span class="font-normal text-[var(--testo-tenue)]">
-                    — Apple e Amazon la pretendono; fino a {{ MAX_CATEGORIE }}, la prima è la
-                    principale
-                  </span>
-                </p>
-                <ul v-if="podcastCategorie.length" class="flex flex-wrap gap-2 text-sm">
-                  <li
-                    v-for="(c, i) in podcastCategorie"
-                    :key="etichettaCategoria(c)"
-                    class="superficie flex items-center gap-2 rounded-md border px-3 py-1"
-                  >
-                    <span>{{ etichettaCategoria(c) }}</span>
-                    <BaseBadge v-if="i === 0">principale</BaseBadge>
-                    <button
-                      type="button"
-                      class="text-xs underline"
-                      :aria-label="`Togli ${etichettaCategoria(c)}`"
-                      @click="togliCategoria(i)"
-                    >
-                      togli
-                    </button>
-                  </li>
-                </ul>
-                <div
-                  v-if="podcastCategorie.length < MAX_CATEGORIE"
-                  class="flex flex-wrap items-end gap-2"
-                >
-                  <BaseField v-slot="{ id }" label="Categoria Apple">
-                    <BaseSelect
-                      :id="id"
-                      v-model="nuovaPrincipale"
-                      :options="[{ value: '', label: '— scegli —' }, ...principaliApple]"
-                    />
-                  </BaseField>
-                  <BaseField v-if="sottoDisponibili.length" v-slot="{ id }" label="Sotto-categoria">
-                    <BaseSelect
-                      :id="id"
-                      v-model="nuovaSotto"
-                      :options="[{ value: '', label: '— nessuna —' }, ...sottoDisponibili]"
-                    />
-                  </BaseField>
-                  <BaseButton :disabled="!nuovaPrincipale" @click="aggiungiCategoria">
-                    Aggiungi
-                  </BaseButton>
-                </div>
-              </div>
-
-              <div class="grid gap-3 sm:grid-cols-2">
-                <BaseField
-                  v-slot="{ id, describedBy }"
-                  label="Lingua"
-                  hint="Codice ISO 639-1: it, en, es… Va nel feed come <language>."
-                >
-                  <BaseInput
-                    :id="id"
-                    v-model="podcastLingua"
-                    placeholder="it"
-                    :described-by="describedBy"
-                  />
-                </BaseField>
-                <BaseField
-                  v-slot="{ id, describedBy }"
-                  label="Email per le piattaforme"
-                  hint="Spotify, Amazon e YouTube mandano lì la verifica di proprietà. È pubblica: finisce nel feed e su Nostr."
-                >
-                  <BaseInput
-                    :id="id"
-                    v-model="podcastEmail"
-                    type="email"
-                    placeholder="podcast@esempio.tld"
-                    :described-by="describedBy"
-                  />
-                </BaseField>
-              </div>
-
-              <label class="flex items-start gap-2 text-sm">
-                <input v-model="podcastEsplicito" type="checkbox" class="mt-1" />
-                <span>
-                  Contenuti espliciti
-                  <span class="block text-xs text-[var(--testo-tenue)]">
-                    Diventa
-                    <code>itunes:explicit</code>
-                    nel feed e un tag
-                    <code>content-warning</code>
-                    (NIP-36) nella scheda. Apple lo chiede sempre, anche per dire di no.
-                  </span>
-                </span>
-              </label>
-
-              <!-- ── Websites ── -->
-              <div class="flex flex-col gap-2">
-                <p class="text-sm font-medium">Siti</p>
-                <p class="text-xs text-[var(--testo-tenue)]">
-                  Il primo è il sito del podcast, quello che il feed usa come link. Gli altri sono i
-                  link dello show sulle piattaforme, una volta accettato: si riconoscono da soli.
-                </p>
-                <ul v-if="podcastSiti.length" class="flex flex-col gap-1 text-sm">
-                  <li
-                    v-for="s in podcastSiti"
-                    :key="s"
-                    class="superficie flex items-center gap-2 rounded-md border px-3 py-2"
-                  >
-                    <BaseBadge>{{ etichettaSito(s) }}</BaseBadge>
-                    <code class="min-w-0 flex-1 truncate text-xs">{{ s }}</code>
-                    <BaseButton size="sm" variant="fantasma" @click="togliSito(s)">
-                      Togli
-                    </BaseButton>
-                  </li>
-                </ul>
-                <div class="flex flex-wrap items-end gap-2">
-                  <div class="min-w-64 flex-1">
-                    <BaseField v-slot="{ id, describedBy }" label="Aggiungi un sito">
-                      <BaseInput
-                        :id="id"
-                        v-model="nuovoSito"
-                        placeholder="https://… oppure podcasts.apple.com/…"
-                        :described-by="describedBy"
-                        @keydown.enter.prevent="aggiungiSito"
-                      />
-                    </BaseField>
-                  </div>
-                  <BaseButton :disabled="!nuovoSito.trim()" @click="aggiungiSito">
-                    Aggiungi
-                  </BaseButton>
-                </div>
-              </div>
-
-              <!-- ── Authors ── -->
-              <div class="flex flex-col gap-2">
-                <p class="text-sm font-medium">Autori</p>
-                <p class="text-xs text-[var(--testo-tenue)]">
-                  Chi lavora al podcast, con il ruolo. È la metà del riscontro dal lato dello show:
-                  ciascuno conferma dalla propria chiave con «Podcast di cui sono autore».
-                </p>
-                <ul v-if="podcastAutori.length" class="flex flex-col gap-1 text-sm">
-                  <li
-                    v-for="a in podcastAutori"
-                    :key="a.pubkey"
-                    class="superficie flex items-center gap-2 rounded-md border px-3 py-2"
-                  >
-                    <code class="min-w-0 flex-1 truncate text-xs">{{ toNpub(a.pubkey) }}</code>
-                    <BaseBadge>{{ a.role }}</BaseBadge>
-                    <BaseButton size="sm" variant="fantasma" @click="togliAutorePodcast(a.pubkey)">
-                      Togli
-                    </BaseButton>
-                  </li>
-                </ul>
-                <div class="flex flex-wrap items-end gap-2">
-                  <div class="min-w-64 flex-1">
-                    <BaseField
-                      v-slot="{ id, describedBy }"
-                      label="Chiave dell’autore"
-                      hint="npub o esadecimale."
-                    >
-                      <BaseInput
-                        :id="id"
-                        v-model="nuovoAutore"
-                        placeholder="npub1…"
-                        :described-by="describedBy"
-                      />
-                    </BaseField>
-                  </div>
-                  <BaseField v-slot="{ id }" label="Ruolo">
-                    <BaseSelect :id="id" v-model="nuovoRuolo" :options="ruoli" />
-                  </BaseField>
-                  <BaseButton :disabled="!nuovoAutore.trim()" @click="aggiungiAutorePodcast">
-                    Aggiungi
-                  </BaseButton>
-                </div>
-                <BaseAlert v-if="erroreAutorePodcast" tono="pericolo">
-                  {{ erroreAutorePodcast }}
-                </BaseAlert>
-              </div>
-
-              <MediaSchedaFeed
-                v-model:autore="podcastAutoreFeed"
-                v-model:tipo="podcastTipo"
-                v-model:valore="podcastValore"
-                v-model:finanziamenti="podcastFinanziamenti"
-                v-model:persone="podcastPersone"
-                :nome-profilo="profiloProprio.nome"
-              />
-
-              <MediaIndirizzoStabile
-                v-model="podcastFeedUrl"
-                :salvato="podcastFeedSalvato"
-                :pubkey="firmaPodcastCon || identita.pubkey"
-              />
-              <p class="text-xs text-[var(--testo-tenue)]">
-                Identità del podcast (
-                <code>podcast:guid</code>
-                ):
-                <code v-if="podcastGuid">{{ podcastGuid }}</code>
-                <template v-else>
-                  verrà calcolata dall’indirizzo stabile alla prima pubblicazione, e poi resterà
-                  fissa.
-                </template>
-              </p>
-
-              <EventTagAggiuntivi
-                v-model="tagExtraPodcast"
-                :nomi-del-form="nomiDelFormPodcast"
-                :da-evento-esistente="haPodcast"
-              />
-
-              <div class="flex flex-wrap gap-2">
-                <BaseButton type="submit" variant="primario" :disabled="!podcastCompleto">
-                  Componi evento
-                </BaseButton>
-                <BaseButton
-                  v-if="bozzaPodcast.template.value && !bozzaPodcast.pubblicato.value"
-                  variant="primario"
-                  :loading="bozzaPodcast.inCorso.value || bozzaPodcast.invio.inCorso.value"
-                  :disabled="!identita.puoFirmare"
-                  @click="bozzaPodcast.firmaEPubblica(firmatarioPodcast)"
-                >
-                  <template v-if="bozzaPodcast.firmato.value">Pubblica</template>
-                  <template v-else-if="delegaPodcast">Chiedi la firma e pubblica</template>
-                  <template v-else>Firma e pubblica</template>
-                </BaseButton>
-                <BaseButton
-                  v-if="
-                    schedaDaRidistribuire &&
-                    !(bozzaPodcast.template.value && !bozzaPodcast.pubblicato.value)
-                  "
-                  variant="fantasma"
-                  :loading="ridistribuzionePodcast.inCorso.value"
-                  title="Manda la scheda così com’è, già firmata, a tutti i relay di scrittura: chi ce l’ha già lo dice, nessun duplicato."
-                  @click="ridistribuisciPodcast"
-                >
-                  Ridistribuisci sui relay
-                </BaseButton>
-              </div>
-
-              <p
-                v-if="ridistribuzionePodcast.esiti.value.length"
-                class="text-xs text-[var(--testo-tenue)]"
+              <BaseField
+                v-slot="{ id, describedBy }"
+                :label="t('show.card.email')"
+                :info="t('show.card.emailInfo')"
               >
-                Scheda del podcast:
-                {{ ridistribuzionePodcast.riga(ridistribuzionePodcast.esiti.value[0]!) }}.
+                <BaseInput
+                  :id="id"
+                  v-model="podcastEmail"
+                  type="email"
+                  placeholder="name@example.com"
+                  :described-by="describedBy"
+                />
+              </BaseField>
+            </div>
+
+            <!-- ── Categories ── -->
+            <div class="flex flex-col gap-2">
+              <p class="font-medium">
+                {{ t('show.card.category') }}
+                <span class="font-normal text-[var(--testo-tenue)]">
+                  — {{ t('show.card.categoryHint', { n: MAX_CATEGORIE }) }}
+                </span>
               </p>
-              <BaseAlert v-if="ridistribuzionePodcast.errore.value" tono="pericolo">
-                {{ ridistribuzionePodcast.errore.value }}
-              </BaseAlert>
-
-              <PublishProgress :invio="bozzaPodcast.invio" />
-
-              <BaseAlert v-if="bozzaPodcast.errore.value" tono="pericolo">
-                {{ bozzaPodcast.errore.value }}
-              </BaseAlert>
-
-              <PublishResult
-                v-if="bozzaPodcast.invio.esito.value"
-                :esito="bozzaPodcast.invio.esito.value"
-              />
-            </form>
-          </details>
-        </BaseCard>
-
-        <!-- ─────────── The podcasts I am an author of (NIP-F4) ─────────── -->
-        <BaseCard
-          title="Podcast di cui sono autore"
-          subtitle="Kind 10064, facoltativo. Per chi lavora a un podcast che è un’altra chiave: la scheda del podcast può nominarti, ma sei tu a confermare."
-        >
-          <details
-            :open="mostraAutore"
-            @toggle="mostraAutore = ($event.target as HTMLDetailsElement).open"
-          >
-            <summary class="cursor-pointer text-sm">
-              {{
-                podcastDiCuiSonoAutore.length
-                  ? `Sei autore di ${podcastDiCuiSonoAutore.length} podcast`
-                  : 'Dichiara i podcast di cui sei autore'
-              }}
-            </summary>
-
-            <form class="mt-4 flex flex-col gap-4" @submit.prevent="componiAutore">
-              <BaseAlert tono="info">
-                Ha senso solo se il podcast è
-                <strong>un’altra chiave</strong>
-                — per esempio una a cui chiedi la firma con una delega. Se pubblichi episodi con
-                questa identità, il podcast sei già tu e questa lista non serve.
-              </BaseAlert>
-
-              <ul v-if="podcastDiCuiSonoAutore.length" class="flex flex-col gap-1 text-sm">
+              <ul v-if="podcastCategorie.length" class="flex flex-wrap gap-2 text-sm">
                 <li
-                  v-for="p in podcastDiCuiSonoAutore"
-                  :key="p"
-                  class="superficie flex items-center gap-2 rounded-md border px-3 py-2"
+                  v-for="(c, i) in podcastCategorie"
+                  :key="etichettaCategoria(c)"
+                  class="superficie flex items-center gap-2 rounded-full border px-3 py-1"
                 >
-                  <code class="min-w-0 flex-1 truncate text-xs">{{ toNpub(p) }}</code>
-                  <BaseButton size="sm" variant="fantasma" @click="togliPodcast(p)">
-                    Togli
+                  <span>{{ etichettaCategoria(c) }}</span>
+                  <BaseBadge v-if="i === 0">{{ t('show.card.primary') }}</BaseBadge>
+                  <button
+                    type="button"
+                    class="text-xs underline"
+                    :aria-label="t('feedDetails.removeNamed', { name: etichettaCategoria(c) })"
+                    @click="togliCategoria(i)"
+                  >
+                    {{ t('feedDetails.remove') }}
+                  </button>
+                </li>
+              </ul>
+              <div
+                v-if="podcastCategorie.length < MAX_CATEGORIE"
+                class="flex flex-wrap items-end gap-2"
+              >
+                <BaseField v-slot="{ id }" :label="t('show.card.appleCategory')">
+                  <BaseSelect
+                    :id="id"
+                    v-model="nuovaPrincipale"
+                    :options="[{ value: '', label: t('show.card.choose') }, ...principaliApple]"
+                  />
+                </BaseField>
+                <BaseField
+                  v-if="sottoDisponibili.length"
+                  v-slot="{ id }"
+                  :label="t('show.card.subcategory')"
+                >
+                  <BaseSelect
+                    :id="id"
+                    v-model="nuovaSotto"
+                    :options="[{ value: '', label: t('show.card.none') }, ...sottoDisponibili]"
+                  />
+                </BaseField>
+                <BaseButton :disabled="!nuovaPrincipale" @click="aggiungiCategoria">
+                  {{ t('show.card.add') }}
+                </BaseButton>
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2">
+              <input v-model="podcastEsplicito" type="checkbox" class="mt-1" />
+              <span>
+                {{ t('show.card.explicit') }}
+                <span class="block text-sm text-[var(--testo-tenue)]">
+                  {{ t('show.card.explicitHint') }}
+                </span>
+              </span>
+            </label>
+
+            <!-- ── Websites ── -->
+            <div class="flex flex-col gap-2">
+              <p class="font-medium">{{ t('show.card.websites') }}</p>
+              <p class="text-sm text-[var(--testo-tenue)]">{{ t('show.card.websitesHint') }}</p>
+              <ul v-if="podcastSiti.length" class="flex flex-col gap-1 text-sm">
+                <li
+                  v-for="s in podcastSiti"
+                  :key="s"
+                  class="superficie flex items-center gap-2 rounded-xl border px-3 py-2"
+                >
+                  <BaseBadge>{{ etichettaSito(s) }}</BaseBadge>
+                  <code class="min-w-0 flex-1 truncate text-xs">{{ s }}</code>
+                  <BaseButton size="sm" variant="fantasma" @click="togliSito(s)">
+                    {{ t('feedDetails.remove') }}
                   </BaseButton>
                 </li>
               </ul>
-
               <div class="flex flex-wrap items-end gap-2">
                 <div class="min-w-64 flex-1">
-                  <BaseField
-                    v-slot="{ id, describedBy }"
-                    label="Chiave del podcast"
-                    hint="npub o esadecimale."
-                  >
+                  <BaseField v-slot="{ id, describedBy }" :label="t('show.card.addWebsite')">
                     <BaseInput
                       :id="id"
-                      v-model="nuovoPodcast"
+                      v-model="nuovoSito"
+                      placeholder="https://… / podcasts.apple.com/…"
+                      :described-by="describedBy"
+                      @keydown.enter.prevent="aggiungiSito"
+                    />
+                  </BaseField>
+                </div>
+                <BaseButton :disabled="!nuovoSito.trim()" @click="aggiungiSito">
+                  {{ t('show.card.add') }}
+                </BaseButton>
+              </div>
+            </div>
+
+            <!-- ── Authors ── -->
+            <div class="flex flex-col gap-2">
+              <p class="font-medium">{{ t('show.card.authors') }}</p>
+              <p class="text-sm text-[var(--testo-tenue)]">{{ t('show.card.authorsHint') }}</p>
+              <ul v-if="podcastAutori.length" class="flex flex-col gap-1 text-sm">
+                <li
+                  v-for="a in podcastAutori"
+                  :key="a.pubkey"
+                  class="superficie flex items-center gap-2 rounded-xl border px-3 py-2"
+                >
+                  <code class="min-w-0 flex-1 truncate text-xs">{{ toNpub(a.pubkey) }}</code>
+                  <BaseBadge>{{ a.role }}</BaseBadge>
+                  <BaseButton size="sm" variant="fantasma" @click="togliAutorePodcast(a.pubkey)">
+                    {{ t('feedDetails.remove') }}
+                  </BaseButton>
+                </li>
+              </ul>
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="min-w-64 flex-1">
+                  <BaseField v-slot="{ id, describedBy }" :label="t('show.card.authorKey')">
+                    <BaseInput
+                      :id="id"
+                      v-model="nuovoAutore"
                       placeholder="npub1…"
                       :described-by="describedBy"
                     />
                   </BaseField>
                 </div>
-                <BaseButton :disabled="!nuovoPodcast.trim()" @click="aggiungiPodcast">
-                  Aggiungi
+                <BaseField v-slot="{ id }" :label="t('show.card.role')">
+                  <BaseSelect :id="id" v-model="nuovoRuolo" :options="ruoli" />
+                </BaseField>
+                <BaseButton :disabled="!nuovoAutore.trim()" @click="aggiungiAutorePodcast">
+                  {{ t('show.card.add') }}
                 </BaseButton>
               </div>
-              <BaseAlert v-if="erroreAutore" tono="pericolo">{{ erroreAutore }}</BaseAlert>
-
-              <EventTagAggiuntivi
-                v-model="tagExtraAutore"
-                :nomi-del-form="nomiDelFormAutore"
-                :da-evento-esistente="podcastDiCuiSonoAutore.length > 0"
-              />
-
-              <div class="flex flex-wrap gap-2">
-                <BaseButton
-                  type="submit"
-                  variant="primario"
-                  :disabled="!podcastDiCuiSonoAutore.length"
-                >
-                  Componi evento
-                </BaseButton>
-                <BaseButton
-                  v-if="bozzaAutore.template.value && !bozzaAutore.pubblicato.value"
-                  variant="primario"
-                  :loading="bozzaAutore.inCorso.value || bozzaAutore.invio.inCorso.value"
-                  :disabled="!identita.puoFirmare"
-                  @click="bozzaAutore.firmaEPubblica()"
-                >
-                  {{ bozzaAutore.firmato.value ? 'Pubblica' : 'Firma e pubblica' }}
-                </BaseButton>
-              </div>
-
-              <PublishProgress :invio="bozzaAutore.invio" />
-              <BaseAlert v-if="bozzaAutore.errore.value" tono="pericolo">
-                {{ bozzaAutore.errore.value }}
+              <BaseAlert v-if="erroreAutorePodcast" tono="pericolo">
+                {{ erroreAutorePodcast }}
               </BaseAlert>
-              <PublishResult
-                v-if="bozzaAutore.invio.esito.value"
-                :esito="bozzaAutore.invio.esito.value"
-              />
-            </form>
-          </details>
+            </div>
+
+            <MediaSchedaFeed
+              v-model:autore="podcastAutoreFeed"
+              v-model:tipo="podcastTipo"
+              v-model:valore="podcastValore"
+              v-model:finanziamenti="podcastFinanziamenti"
+              v-model:persone="podcastPersone"
+              :nome-profilo="profiloProprio.nome"
+            />
+
+            <p class="text-sm text-[var(--testo-tenue)]">
+              <template v-if="podcastFeedUrl">
+                {{ t('show.card.feedAddress', { url: podcastFeedUrl }) }}
+              </template>
+              <template v-else>{{ t('show.card.noFeedAddress') }}</template>
+              <NuxtLink to="/podcast/feed" class="text-[var(--link)] underline">
+                {{ t('podcast.tabs.feed') }}
+              </NuxtLink>
+              <span class="block">
+                podcast:guid:
+                <code v-if="podcastGuid">{{ podcastGuid }}</code>
+                <template v-else>{{ t('show.card.guidLater') }}</template>
+              </span>
+            </p>
+
+            <EventTagAggiuntivi
+              v-model="tagExtraPodcast"
+              :nomi-del-form="nomiDelFormPodcast"
+              :da-evento-esistente="haPodcast"
+            />
+
+            <div class="flex flex-wrap gap-2">
+              <BaseButton type="submit" variant="primario" :disabled="!podcastCompleto">
+                {{ t('compose.compose') }}
+              </BaseButton>
+              <BaseButton
+                v-if="bozzaPodcast.template.value && !bozzaPodcast.pubblicato.value"
+                variant="primario"
+                :loading="bozzaPodcast.inCorso.value || bozzaPodcast.invio.inCorso.value"
+                :disabled="!identita.puoFirmare"
+                @click="bozzaPodcast.firmaEPubblica()"
+              >
+                {{ bozzaPodcast.firmato.value ? t('compose.publish') : t('show.card.signPublish') }}
+              </BaseButton>
+              <BaseButton
+                v-if="
+                  schedaDaRidistribuire &&
+                  !(bozzaPodcast.template.value && !bozzaPodcast.pubblicato.value)
+                "
+                variant="fantasma"
+                :loading="ridistribuzionePodcast.inCorso.value"
+                :title="t('show.card.redistributeInfo')"
+                @click="ridistribuisciPodcast"
+              >
+                {{ t('show.card.redistribute') }}
+              </BaseButton>
+            </div>
+
+            <p
+              v-if="ridistribuzionePodcast.esiti.value.length"
+              class="text-sm text-[var(--testo-tenue)]"
+            >
+              {{ t('show.card.title') }}:
+              {{ ridistribuzionePodcast.riga(ridistribuzionePodcast.esiti.value[0]!) }}.
+            </p>
+            <BaseAlert v-if="ridistribuzionePodcast.errore.value" tono="pericolo">
+              {{ ridistribuzionePodcast.errore.value }}
+            </BaseAlert>
+
+            <EventPreview
+              v-if="bozzaPodcast.template.value"
+              :template="bozzaPodcast.template.value"
+              :firmato="bozzaPodcast.firmato.value"
+            />
+            <PublishProgress :invio="bozzaPodcast.invio" />
+            <BaseAlert v-if="bozzaPodcast.errore.value" tono="pericolo">
+              {{ bozzaPodcast.errore.value }}
+            </BaseAlert>
+            <PublishResult
+              v-if="bozzaPodcast.invio.esito.value"
+              :esito="bozzaPodcast.invio.esito.value"
+            />
+          </form>
         </BaseCard>
-      </template>
-    </ClientOnly>
-  </div>
+      </div>
+
+      <!-- ── Side: cover and authorship ── -->
+      <div class="flex flex-col gap-6">
+        <BaseCard v-if="!serveSceltaChiave && !altroPodcast">
+          <MediaCopertinaQuadrata
+            v-model="podcastImmagine"
+            :label="t('show.card.cover')"
+            required
+            :hint="t('show.card.coverHint')"
+          />
+          <BaseAlert v-if="copertinaAltrove" tono="avviso" class="mt-3">
+            {{ t('show.card.coverElsewhere', { host: copertinaAltrove }) }}
+          </BaseAlert>
+        </BaseCard>
+
+        <BaseCard :title="t('show.author.title')" :subtitle="t('show.author.subtitle')">
+          <form class="flex flex-col gap-4" @submit.prevent="componiAutore">
+            <ul v-if="podcastDiCuiSonoAutore.length" class="flex flex-col gap-1 text-sm">
+              <li
+                v-for="p in podcastDiCuiSonoAutore"
+                :key="p"
+                class="superficie flex items-center gap-2 rounded-xl border px-3 py-2"
+              >
+                <code class="min-w-0 flex-1 truncate text-xs">{{ toNpub(p) }}</code>
+                <BaseButton size="sm" variant="fantasma" @click="togliPodcast(p)">
+                  {{ t('feedDetails.remove') }}
+                </BaseButton>
+              </li>
+            </ul>
+            <p v-else class="text-sm text-[var(--testo-tenue)]">{{ t('show.author.none') }}</p>
+
+            <BaseField
+              v-slot="{ id, describedBy }"
+              :label="t('show.author.add')"
+              :info="t('show.author.addInfo')"
+            >
+              <BaseInput
+                :id="id"
+                v-model="nuovoPodcast"
+                placeholder="npub1…"
+                :described-by="describedBy"
+              />
+            </BaseField>
+            <BaseButton class="w-fit" :disabled="!nuovoPodcast.trim()" @click="aggiungiPodcast">
+              {{ t('show.card.add') }}
+            </BaseButton>
+            <BaseAlert v-if="erroreAutore" tono="pericolo">{{ erroreAutore }}</BaseAlert>
+
+            <EventTagAggiuntivi
+              v-model="tagExtraAutore"
+              :nomi-del-form="nomiDelFormAutore"
+              :da-evento-esistente="podcastDiCuiSonoAutore.length > 0"
+            />
+
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                type="submit"
+                variant="primario"
+                :disabled="!podcastDiCuiSonoAutore.length"
+              >
+                {{ t('compose.compose') }}
+              </BaseButton>
+              <BaseButton
+                v-if="bozzaAutore.template.value && !bozzaAutore.pubblicato.value"
+                variant="primario"
+                :loading="bozzaAutore.inCorso.value || bozzaAutore.invio.inCorso.value"
+                :disabled="!identita.puoFirmare"
+                @click="bozzaAutore.firmaEPubblica()"
+              >
+                {{ bozzaAutore.firmato.value ? t('compose.publish') : t('show.author.confirm') }}
+              </BaseButton>
+            </div>
+
+            <PublishProgress :invio="bozzaAutore.invio" />
+            <BaseAlert v-if="bozzaAutore.errore.value" tono="pericolo">
+              {{ bozzaAutore.errore.value }}
+            </BaseAlert>
+            <PublishResult
+              v-if="bozzaAutore.invio.esito.value"
+              :esito="bozzaAutore.invio.esito.value"
+            />
+          </form>
+        </BaseCard>
+      </div>
+    </div>
+  </ClientOnly>
 </template>
+
+<style scoped>
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

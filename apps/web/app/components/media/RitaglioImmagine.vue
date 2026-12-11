@@ -35,6 +35,7 @@ const emit = defineEmits<{
 const ANTEPRIMA = 320
 
 const servizio = useMediaManager()
+const { t } = useI18n()
 
 const tela = ref<HTMLCanvasElement | null>(null)
 const immagine = shallowRef<HTMLImageElement | ImageBitmap | null>(null)
@@ -97,8 +98,8 @@ async function carica(): Promise<void> {
   } catch (e) {
     errore.value =
       typeof props.sorgente === 'string'
-        ? `Non riesco a elaborare l’immagine da quell’indirizzo — ${e instanceof Error ? e.message : String(e)} Scegli il file dal disco.`
-        : `Immagine non leggibile: ${e instanceof Error ? e.message : String(e)}`
+        ? t('crop.fromUrlFailed', { why: e instanceof Error ? e.message : String(e) })
+        : t('crop.unreadable', { why: e instanceof Error ? e.message : String(e) })
   } finally {
     caricamento.value = false
   }
@@ -166,7 +167,7 @@ async function conferma(): Promise<void> {
     uscita.toBlob(risolvi, 'image/jpeg', 0.92),
   )
   if (!blob) {
-    errore.value = 'Non sono riuscito a esportare l’immagine.'
+    errore.value = t('crop.exportFailed')
     return
   }
   emit('ritagliata', blob, uscita.width)
@@ -174,11 +175,13 @@ async function conferma(): Promise<void> {
 </script>
 
 <template>
-  <div class="superficie flex flex-col gap-3 rounded-lg border p-3">
-    <p class="text-sm font-medium">Ritaglia la copertina</p>
+  <div class="superficie flex flex-col gap-3 rounded-[var(--raggio)] border p-4">
+    <p class="font-semibold">{{ t('crop.title') }}</p>
 
     <BaseAlert v-if="errore" tono="pericolo">{{ errore }}</BaseAlert>
-    <p v-else-if="caricamento" class="text-sm text-[var(--testo-tenue)]">Leggo l’immagine…</p>
+    <p v-else-if="caricamento" class="text-sm text-[var(--testo-tenue)]">
+      {{ t('crop.reading') }}
+    </p>
 
     <template v-else>
       <div class="flex flex-col gap-3 sm:flex-row">
@@ -190,7 +193,7 @@ async function conferma(): Promise<void> {
           ref="tela"
           :width="ANTEPRIMA"
           :height="ANTEPRIMA"
-          class="shrink-0 cursor-grab touch-none rounded-md border active:cursor-grabbing"
+          class="shrink-0 cursor-grab touch-none rounded-xl border active:cursor-grabbing"
           @pointerdown="inizia"
           @pointermove="muovi"
           @pointerup="fine"
@@ -198,11 +201,7 @@ async function conferma(): Promise<void> {
         />
 
         <div class="flex min-w-0 flex-1 flex-col gap-3">
-          <BaseField
-            v-slot="{ id }"
-            label="Zoom"
-            hint="Trascina l’anteprima per scegliere cosa resta dentro."
-          >
+          <BaseField v-slot="{ id }" label="Zoom" :hint="t('crop.drag')">
             <BaseRange
               :id="id"
               v-model="zoom"
@@ -210,40 +209,40 @@ async function conferma(): Promise<void> {
               :max="4"
               :step="0.05"
               unita="×"
-              estremo-min="tutta l’immagine"
-              estremo-max="un dettaglio"
+              :estremo-min="t('crop.whole')"
+              :estremo-max="t('crop.detail')"
             />
           </BaseField>
 
           <p class="text-xs text-[var(--testo-tenue)]">
-            Originale {{ larghezza }}×{{ altezza }} → esce un quadrato di
-            <strong>{{ latoUscita }}×{{ latoUscita }}</strong>
-            px, JPEG.
-            <span v-if="provenienza === 'servizio'" class="block">
-              Scaricata tramite il servizio: il server dell’immagine non la lascia leggere da
-              un’altra pagina.
-            </span>
+            {{
+              t('crop.output', {
+                original: `${larghezza}×${altezza}`,
+                side: `${latoUscita}×${latoUscita}`,
+              })
+            }}
+            <span v-if="provenienza === 'servizio'" class="block">{{ t('crop.viaService') }}</span>
           </p>
 
           <BaseAlert v-if="troppoPiccola" tono="avviso">
-            L’originale ha il lato minore sotto i {{ COPERTINA_MIN }} px: verrà ingrandito a
-            {{ COPERTINA_MIN }} e perderà nitidezza. Le piattaforme la accettano, ma una copertina
-            più grande farebbe una figura migliore.
+            {{ t('crop.small', { min: COPERTINA_MIN }) }}
           </BaseAlert>
           <BaseAlert v-else-if="giaQuadrata" tono="info">
-            È già un quadrato della misura giusta: puoi confermare così com’è.
+            {{ t('crop.alreadyOk') }}
           </BaseAlert>
 
           <div class="flex flex-wrap gap-2">
-            <BaseButton variant="primario" @click="conferma">Usa questa immagine</BaseButton>
-            <BaseButton variant="fantasma" @click="emit('annulla')">Annulla</BaseButton>
+            <BaseButton variant="primario" @click="conferma">{{ t('crop.use') }}</BaseButton>
+            <BaseButton variant="fantasma" @click="emit('annulla')">
+              {{ t('picker.cancel') }}
+            </BaseButton>
           </div>
         </div>
       </div>
     </template>
 
     <div v-if="errore" class="flex gap-2">
-      <BaseButton variant="fantasma" @click="emit('annulla')">Chiudi</BaseButton>
+      <BaseButton variant="fantasma" @click="emit('annulla')">{{ t('crop.close') }}</BaseButton>
     </div>
   </div>
 </template>
