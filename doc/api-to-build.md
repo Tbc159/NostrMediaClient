@@ -1,6 +1,6 @@
 # The media-manager microservice API — state and prompts
 
-A working document for NostrMediaClient. It was started to collect **what was
+A working document for NostrPad (formerly NostrMediaClient). It was started to collect **what was
 missing** from the
 [`microservice-media-manager`](https://github.com/Tbc159/microservice-media-manager)
 service for this client to be able to use it, and the **prompts** to hand to
@@ -183,7 +183,7 @@ belongs in this repository. If you notice a feature of the old service that is
 not described here, report it instead of going to fix it where it lives.
 
 WHO WILL CONSUME THESE APIS
-A web client (NostrMediaClient) that today speaks to the old service behind an
+A web client (NostrPad, formerly NostrMediaClient) that today speaks to the old service behind an
 interface of its own. Once this domain exists, the client will only change the
 adapter: **compatibility with the old routes is not needed**, parity of
 capability is. The capabilities it uses today, in flow order:

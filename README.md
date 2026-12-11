@@ -1,9 +1,11 @@
-# NostrMediaClient
+# NostrPad (beta)
 
-**Live: <https://tbc159.github.io/NostrMediaClient/>**
+**Live: <https://tbc159.github.io/NostrPad-Beta/>**
 
-A web client for **managing your own content on Nostr** — your media, your
-articles, your calendar events — rather than for scrolling other people's.
+A web client for **publishing your own content on Nostr** — notes, articles,
+calendar events, media and your podcast — rather than for scrolling other
+people's. Everything is signed with your key and kept on the relays and
+Blossom servers you choose. The interface speaks English and Italian.
 
 Nostr clients mostly optimise for reading a feed. This one optimises for the
 other side: getting something you made onto the network, in the right event
@@ -11,32 +13,53 @@ kind, on relays you chose, and being able to find it and correct it afterwards.
 Every screen lists **only what you published**, and every publish reports what
 each relay actually did with it.
 
-> **Status: work in progress.** Everything in the table below works end to end
-> and is covered by tests, against real relays and a Blossom server. What is
-> _not_ there yet: reading other people's content, the outbox model (NIP-65),
-> follow lists (kind 3), deletion requests (kind 5), direct messages, and any
-> local caching — every page reload re-reads from the relays.
-> [docs/PROGRESS.md](docs/PROGRESS.md) keeps the honest state of things,
-> including the mistakes worth remembering.
+> **Status: beta.** NostrPad is the redesigned continuation of
+> NostrMediaClient, which stays online at its old address. Both run on the same
+> domain, so what one saved in your browser — signed-in identities, drafts,
+> settings — the other finds too. [docs/PROGRESS.md](docs/PROGRESS.md) keeps
+> the honest state of things.
 
 ## What it does today
 
-| Area      | Kinds                   | What you can do                                                                                                        |
-| --------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Notes     | 1                       | write, sign, publish                                                                                                   |
-| Media     | 1, 20, 21, 22, 54, 1063 | upload to Blossom, then publish as a note with attachment, an image, a video, a podcast episode, or a catalogue record |
-| Long-form | 30023                   | write formatted without knowing Markdown (the source stays one button away), edit published articles in place          |
-| Drafts    | 31234, 10013            | encrypted drafts that follow you across devices (NIP-37), plus browser-local ones                                      |
-| Calendar  | 31922, 31923, 31925     | date and time events with real timezone handling, RSVPs                                                                |
-| Profile   | 0                       | edit your profile, loaded from relays before it is replaced                                                            |
-| Viewing   | —                       | open any event in an external reading client, chosen per device                                                        |
+| Section         | Kinds                   | What you can do                                                                                            |
+| --------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Start           | 0, 10002, 10063         | create a new key (encrypted backup, password) or sign in with an extension, a private key or read-only     |
+| All posts       | all                     | everything you published, filtered by type                                                                 |
+| Short posts     | 1                       | write and publish; drafts kept in this browser                                                             |
+| Long articles   | 30023, 30024            | write formatted without knowing Markdown, edit published articles in place                                 |
+| Calendar events | 31922, 31923, 31925     | date and time events with real timezone handling, RSVPs                                                    |
+| Media           | 1, 20, 21, 22, 1063     | upload to Blossom, then — optionally — share in a post                                                     |
+| Podcast         | 54, 10154, 10064, 15128 | show card, episodes, the RSS feed on nsite, distribution checklists per platform, import from another host |
+| Profile         | 0                       | edit your profile, loaded from relays before it is replaced                                                |
+| Tools           | —                       | relay and Blossom diagnostics                                                                              |
 
 Anything the client can publish, it can also list and — where the protocol
 allows it — reopen and correct. **Correcting an event never silently drops
-what this client does not model**: the tags another client wrote — coordinates,
-theme colours, anything unknown — come back to the form, stay visible in a
-«Tag» section at the bottom, and go back out with the event. Every published
-event also carries `["client", "NostrMediaClient"]` (NIP-89).
+what this client does not model**: the tags another client wrote come back to
+the form and go back out with the event. Every published event carries
+`["client", "NostrPad-beta"]` (NIP-89), added at signing time: it is never part
+of a form, and it cannot be changed.
+
+### The podcast, without a host
+
+NIP-F4 makes a podcast a key. NostrPad publishes the show card and the
+episodes on that key, builds the RSS feed itself and publishes it as a static
+file on the key's NIP-5A site, where any gateway serves it — no feed service
+needed. Before republishing, the new feed is compared with the published one,
+and publishing is blocked if an episode would disappear. See
+[docs/PODCAST.md](docs/PODCAST.md) and [docs/NSITE.md](docs/NSITE.md).
+
+### Coming soon
+
+Shown in the interface, not usable yet:
+
+- **Signing through another identity** (NIP-46 delegation, the signing desk).
+- **The external service**: audio processing (silence removal, loudness),
+  automatic import of content already published as a podcast, managed feed
+  domains. Where it would help, NostrPad asks you to do the step by hand
+  instead — process the audio in your own editor, upload a file the browser
+  cannot copy.
+- **Lightning payments** and **image editing**.
 
 ### Three things it deliberately does not hide from you
 
@@ -48,12 +71,11 @@ event also carries `["client", "NostrMediaClient"]` (NIP-89).
   rather than pretending to edit one.
 - **This is not a reading client.** To see a publication the way the rest of the
   network sees it, every card has an "Open in…" button pointing at a real
-  reading client — noStrudel on a desktop, Primal on a phone, or anything else
-  you paste a URL template for. The choice follows how you are interacting,
-  not a setting you have to remember.
+  reading client, chosen per device.
 - **Your key never leaves your control.** A browser extension (NIP-07) signs
-  without the key entering the page. A pasted private key is encrypted at rest
-  with NIP-49 and lives in memory only until you reload.
+  without the key entering the page. A private key is encrypted at rest with
+  NIP-49; when it is locked, its password is asked at the moment of signing, in
+  a dialog over the page, so nothing you were writing is lost.
 
 ## Requirements
 
@@ -67,8 +89,8 @@ The repository pins both: [`.nvmrc`](.nvmrc) and the `packageManager` field in
 ## Installation
 
 ```bash
-git clone https://github.com/Tbc159/NostrMediaClient.git
-cd NostrMediaClient
+git clone https://github.com/Tbc159/NostrPad-Beta.git
+cd NostrPad-Beta
 pnpm install
 cp .env.example .env      # then edit it, see below
 ```
@@ -131,7 +153,14 @@ The client is then at <http://localhost:3000>.
 ### Publishing it as a static site
 
 The client is entirely client-side, so it runs on any static host. A GitHub
-Pages workflow is included and publishes `main` automatically.
+Pages workflow is included and publishes `main` automatically, at
+`https://<owner>.github.io/<repository>/`: the base URL is taken from the
+repository's name, so a fork or a renamed copy needs no change.
+
+To turn it on in a new repository: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**, then push to `main`. The build uses the defaults in
+`apps/web/nuxt.config.ts` (public relays, nsite.run as the NIP-5A gateway);
+`.env` is not read there.
 
 ```bash
 NUXT_APP_BASE_URL=/YourRepoName/ pnpm build:pages
@@ -225,7 +254,7 @@ use. That trade-off is deliberate and explained in the same file.
 ## Contact and support
 
 - **Issues and commercial enquiries**:
-  <https://github.com/Tbc159/NostrMediaClient/issues>
+  <https://github.com/Tbc159/NostrPad-Beta/issues>
 - **On Nostr**: `npub…` <!-- fill in with your npub -->
 - **Zaps**: `you@example.com` <!-- fill in with your Lightning address -->
 

@@ -7,6 +7,30 @@ half-way through.
 
 ---
 
+## NostrPad beta (branch `feature/ux-consolidation`) · DONE, NOT MERGED
+
+The redesign in four phases, planned on 2026-12-11 from the function list and
+the clickable mockups:
+
+1. **Foundations** — English routes with redirects from the Italian ones,
+   i18n en/it, the C+ palette and fonts, the new frame and menu, shared
+   components. Tested by the user.
+2. **Sign-in and content sections** — public home, welcome guide with key
+   creation, sign-in dialog, all sections translated; the `client` tag added
+   at signing time; unlocking at signing time. Tested by the user.
+3. **Podcast section** — tabs Show, Episodes, Feed, Distribution, Import; the
+   feed's safety check, OP3, `podcast:guid` in the card, no episode cap.
+   Closed by the user; to be tested again on the online version.
+4. **Rebrand** — NostrPad, `NostrPad-beta` as client tag and feed generator,
+   documents updated. The code moves to the new repository `NostrPad-Beta`,
+   whose GitHub Pages workflow publishes `main` at
+   `https://tbc159.github.io/NostrPad-Beta/`.
+
+Still to do: the function list's «tested» boxes on the online version, then
+the merge into `main` of the new repository, on explicit request.
+
+---
+
 ## Restoring the environment (do this in every new shell)
 
 Node and pnpm live under nvm and are **not** on the default PATH: the system

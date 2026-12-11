@@ -1,8 +1,7 @@
 # The podcast feed on nsite (NIP-5A)
 
-Branch `feature/nsite-feed`, started from `feature/migrazione-podcast`. A
-trial: the media-manager's feed stays as it is, this one is published next to
-it.
+This is how NostrPad serves a podcast's feed — the only way: the
+media-manager's feed is no longer used (its service is «coming soon»).
 
 ## Why
 
@@ -36,23 +35,39 @@ point at another gateway serving the same manifest. The choice has to be made
 
 ## What the client does
 
-`MediaFeedNsite` (profile page, under the RSS feed card), with
-`useNsiteFeed`:
+Podcast → Feed (`MediaFeedNsite`, with `useNsiteFeed`):
 
-1. **Prepare** reads the key's card (10154), profile (0), every episode (54,
+1. **The address given to the apps** — the gateway's, or a domain of the
+   creator's — is saved in the card (10154) as its `feed` tag. A card whose
+   feed was never published also takes its `podcast:guid` from that address.
+2. **Prepare** reads the key's card (10154), profile (0), every episode (54,
    paged per relay with `requestAllPages`) and current root manifest (15128);
-   reads each enclosure's size with a `HEAD`; builds the feed with
+   reads with a `HEAD` the size of each enclosure that does not declare one
+   (an import saves it in the episode); builds the feed with
    `buildPodcastFeed`; compares its sha256 with what the manifest serves at
    the chosen path. Nothing is signed.
-2. **Upload and sign** puts the XML on the Blossom servers (primary + mirrors),
+3. **Compare with the published feed.** The feed the site serves now is read
+   from Blossom. Every episode it lists (by GUID) must be in the new one,
+   or publishing is blocked: public relays do not always keep podcast
+   events, and a feed rebuilt without an episode would make every app drop
+   it. Two ways out: **search other relays** and send the very same signed
+   events to the write relays, or **restore from the published feed** — a new
+   kind 54 per missing episode with the same GUID, date and file.
+4. **Upload and sign** puts the XML on the Blossom servers (primary + mirrors),
    checks the hash the server returns, re-reads the manifest, and signs a new
    15128 that changes only that path — every other path and tag of the
    key's site is kept. It goes to the write relays and to the gateway's relay
-   (`NUXT_PUBLIC_NSITE_RELAY`).
-3. **Check** does what a gateway does: manifest from the relays, blob from each
-   declared Blossom server, hash compared, feed summarised with the same
-   checks as the RSS card. The gateway itself cannot be read from the browser:
-   its responses carry no CORS headers.
+   (`NUXT_PUBLIC_NSITE_RELAY`). After the first publication the card gets its
+   `podcast:guid` written in, so the show's identity no longer depends on the
+   address.
+5. **Check** does what a gateway does: manifest from the relays, blob from each
+   declared Blossom server, hash compared, feed summarised. The gateway itself
+   cannot be read from the browser: its responses carry no CORS headers.
+
+Options: **OP3** (Settings → Download measurement) puts `https://op3.dev/e/`
+in front of every enclosure; the GUIDs do not change. There is **no cap** on
+the number of episodes; the feed's size is shown, with a warning above 4 MB.
+After publishing an episode, NostrPad offers to rebuild the feed at once.
 
 `buildPodcastFeed` (`packages/nostr-core/src/feed/build.ts`) is a port of the
 media-manager's `rss_builder.py` and of its selection in `feed_service.py`. The
@@ -82,14 +97,9 @@ deterministic), our generator name, English comments.
 
 ## Open points
 
-- **`podcast:guid`**: when the card does not pin one, it is computed from the
-  URL the feed is published at — with option A, the gateway's. Pin it in the
-  card before the first submission.
-- **Enclosure sizes**: read with a `HEAD` from the browser; servers without
-  CORS give `length="0"`.
-- **Static means manual**: after every new episode the feed has to be prepared
-  and signed again. Doing it right after publishing an episode is the obvious
-  next step, once the trial is judged.
-- **The stable-address check** (`useIndirizzoStabile`) was written for the
-  media-manager's feed. Whether it accepts a reverse proxy in front of an nsite
-  is one of the things to try.
+- **A domain of one's own** cannot be checked from the browser (no CORS on the
+  gateway): the creator opens the address and looks.
+- **Enclosure sizes** of files left on an old host without CORS, and not
+  declared by an import, go in as `length="0"`, which some apps reject.
+- **Static means manual**: after every new episode the feed has to be rebuilt
+  and signed again. NostrPad proposes it right after the episode.

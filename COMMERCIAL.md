@@ -1,6 +1,6 @@
 # Commercial use
 
-NostrMediaClient is released under the
+NostrPad (formerly NostrMediaClient) is released under the
 [PolyForm Noncommercial License 1.0.0](LICENSE.md). Everything below is a plain
 summary — the licence text is what actually binds.
 
@@ -24,7 +24,7 @@ running it as a paid service, bundling it into a commercial product, or using
 it internally to run a for-profit business.
 
 That is not a "no". It is an invitation to talk: open an issue at
-<https://github.com/Tbc159/NostrMediaClient/issues> saying what you have in
+<https://github.com/Tbc159/NostrPad-Beta/issues> saying what you have in
 mind. Terms are negotiable and small projects are treated as such.
 
 ## Why this licence and not MIT

@@ -1,6 +1,6 @@
 # Changelog
 
-Everything that has changed in NostrMediaClient, newest first.
+Everything that has changed in NostrPad (formerly NostrMediaClient), newest first.
 
 The project has no released versions yet: the sections below are dated
 milestones, each one a block of work that was finished, verified and merged
@@ -18,6 +18,63 @@ Two things are worth knowing when reading what follows:
   event and relays that do not, so an outcome is reported per relay rather
   than reduced to a success or a failure. Several entries below only make
   sense in that light.
+
+---
+
+## 2026-12-11 — NostrPad beta: the redesigned client
+
+Developed on `feature/ux-consolidation`, on top of `feature/nsite-feed`; to be
+published from the new repository `NostrPad-Beta`. The old repository and its
+site stay as they were; both sites share the browser's storage (same domain),
+so identities, drafts and settings carry over.
+
+### Added
+
+- English and Italian interface (`useI18n`, `apps/web/i18n/{en,it}.json`, a
+  test that keeps the two in step), light and dark theme, self-hosted Inter
+  and Space Grotesk, a new logo.
+- English routes (`/all-posts`, `/short-posts`, `/long-articles`,
+  `/calendar-events`, `/media`, `/podcast/*`, `/profile`, `/tools/*`,
+  `/settings`); every old Italian address redirects.
+- A menu in three behaviours: an icon bar on tablet and computer that widens
+  and narrows the page, a drop-down on phones.
+- A public home and a welcome guide that creates a new key (password, nsec
+  shown once, encrypted backup), suggests relays and Blossom servers and
+  publishes them with the profile. A «Sign in» dialog for the extension, a
+  private key, read-only.
+- Unlocking a locked key in a dialog at signing time: the work on the page is
+  kept.
+- Drafts of short posts in the browser; date and clock pickers in every form;
+  image fields with «Upload a file» and «From your media».
+- The Podcast section, in tabs: Show, Episodes, Feed, Distribution, Import.
+- Feed: the address for the apps (gateway or a domain of one's own) saved in
+  the card; a comparison with the published feed that blocks publishing when
+  an episode would disappear, with «Search other relays» and «Restore from the
+  published feed»; `podcast:guid` written into the card at the first
+  publication; OP3 download measurement, opt-in; the offer to rebuild the feed
+  after a new episode.
+- Distribution: choose the platforms; every missing item has a «Fix» that
+  opens its field; where the show is already listed, the redirect steps.
+- Import: files copied to Blossom automatically, the ones that cannot be
+  copied kept at their address and replaced later from Episodes; episodes
+  without a GUID take their audio URL as GUID; the audio's size saved in the
+  episode (fourth element of its `audio` tag).
+
+### Changed
+
+- The `client` tag is `NostrPad-beta`, added at signing time and never shown
+  in forms or previews; the feed's generator is `NostrPad-beta`.
+- The profile holds kind 0 only; the podcast has its own section.
+- An identity that already has a podcast imports or starts another one only on
+  a dedicated key.
+- Media upload in three steps: choose, upload, share in a post (optional).
+- No cap on the feed's episodes (the 1000 inherited from the service).
+
+### Removed or switched off
+
+- The media-manager's feed panel; the feed is served by nsite only.
+- Everything that needs the external service is shown as «coming soon»: audio
+  processing, automatic import, managed feed domains. So is NIP-46 signing.
 
 ---
 

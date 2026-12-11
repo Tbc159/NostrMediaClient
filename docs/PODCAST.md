@@ -59,29 +59,38 @@ cases:
 
 ## Where it happens, in the client
 
-| What                                           | Page                                  | Kind involved                               |
-| ---------------------------------------------- | ------------------------------------- | ------------------------------------------- |
-| Podcast card (your own identity)               | _Profile → Podcast_                   | 10154                                       |
-| "I am an author of this podcast"               | _Profile → Podcasts I author_         | 10064                                       |
-| Pre-processing audio (silences, levelling)     | _Media → Audio_                       | — (publishes nothing by itself)             |
-| Uploading and publishing an episode            | _Media → Podcast_                     | 54                                          |
-| Episode drafts left half-finished              | _Media → Podcast_ (list at the top)   | 54                                          |
-| Granting/asking for a delegated signature      | _Signatures_                          | any delegable kind, 54 and 10154 by default |
-| Checking the RSS feed and downloading the OPML | _Profile → RSS feed_ (under the card) | derived from 54 + 10154                     |
+Everything lives in the **Podcast** section, one tab per job.
+
+| What                                        | Page                                                 | Kind involved                   |
+| ------------------------------------------- | ---------------------------------------------------- | ------------------------------- |
+| The key the podcast lives on, the show card | _Podcast → Show_                                     | 10154                           |
+| "I am an author of this podcast"            | _Podcast → Show_ (right column)                      | 10064                           |
+| Uploading and publishing an episode         | _Podcast → Episodes → New episode_                   | 54                              |
+| Published episodes, replacing their files   | _Podcast → Episodes_                                 | 54 (+ 5 for the old version)    |
+| Episode drafts left half-finished           | _Podcast → Episodes_ (below the list)                | 54                              |
+| The RSS feed, its address, OP3              | _Podcast → Feed_                                     | 15128 (NIP-5A), from 54 + 10154 |
+| What each platform still needs              | _Podcast → Distribution_                             | reads 10154 and 54              |
+| Moving a podcast from another host          | _Podcast → Import_                                   | 10154, 54                       |
+| Pre-processing audio (silences, levelling)  | _Media → Audio_ — coming soon                        | —                               |
+| Signing through another identity            | _Podcast → Show_, _Tools → Signatures_ — coming soon | any delegable kind              |
 
 ## Two ways to have another key sign
 
 Every use case involving more than one identity goes through one of these two
 mechanisms. They are not interchangeable: they solve different situations.
 
-|                        | Exportable proposal                                                                                                                                                   | NIP-46 delegation                                                                                                                                                                     |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Model**              | A JSON file: the form data plus descriptors of files already on Blossom. It is not an event, it is not signed.                                                        | A real remote _bunker_: whoever holds the key opens a session listening on a meeting relay.                                                                                           |
-| **Timing**             | Asynchronous: you download it, deliver it over any channel (email, chat), and import it whenever.                                                                     | Synchronous: the one asking for the signature and the one granting it must both have the client open at the same time (the request expires after 3 minutes).                          |
-| **Who actually signs** | Whoever **imports** the JSON: they rebuild from the form what they can see and sign with their own session. They never receive an event pre-packaged by someone else. | Whoever holds the key, from the _desk_ — approving or refusing each request, event by event.                                                                                          |
-| **Which kinds**        | Only **54** (episode): `esportaProposta` / `importaProposta` live in the "podcast" mode of _Media → Podcast_.                                                         | The ones chosen at the desk. 54 and 10154 by default ([`KIND_RICHIESTI`](../apps/web/app/stores/deleghe.ts), [`KIND_PREDEFINITI`](../apps/web/app/stores/banco.ts)).                  |
-| **Revocable**          | N/A — it is a file, not a permission.                                                                                                                                 | Yes: the key holder closes the desk or stops approving from then on.                                                                                                                  |
-| **Files**              | [`episodes/index.ts`](../packages/nostr-core/src/episodes/index.ts) (`BozzaEpisodio`), UI in [`CaricaMedia.vue`](../apps/web/app/components/media/CaricaMedia.vue)    | [`signers/{bunker,delegation}.ts`](../packages/nostr-core/src/signers/), UI in [`firme.vue`](../apps/web/app/pages/firme.vue), [`stores/{banco,deleghe}.ts`](../apps/web/app/stores/) |
+> **In NostrPad beta, NIP-46 delegation is shown but «coming soon»**: the
+> code below stays, the interface does not use it yet. The exportable proposal
+> works.
+
+|                        | Exportable proposal                                                                                                                                                   | NIP-46 delegation                                                                                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Model**              | A JSON file: the form data plus descriptors of files already on Blossom. It is not an event, it is not signed.                                                        | A real remote _bunker_: whoever holds the key opens a session listening on a meeting relay.                                                                                                           |
+| **Timing**             | Asynchronous: you download it, deliver it over any channel (email, chat), and import it whenever.                                                                     | Synchronous: the one asking for the signature and the one granting it must both have the client open at the same time (the request expires after 3 minutes).                                          |
+| **Who actually signs** | Whoever **imports** the JSON: they rebuild from the form what they can see and sign with their own session. They never receive an event pre-packaged by someone else. | Whoever holds the key, from the _desk_ — approving or refusing each request, event by event.                                                                                                          |
+| **Which kinds**        | Only **54** (episode): `esportaProposta` / `importaProposta` live in _Podcast → Episodes → New episode_.                                                              | The ones chosen at the desk. 54 and 10154 by default ([`KIND_RICHIESTI`](../apps/web/app/stores/deleghe.ts), [`KIND_PREDEFINITI`](../apps/web/app/stores/banco.ts)).                                  |
+| **Revocable**          | N/A — it is a file, not a permission.                                                                                                                                 | Yes: the key holder closes the desk or stops approving from then on.                                                                                                                                  |
+| **Files**              | [`episodes/index.ts`](../packages/nostr-core/src/episodes/index.ts) (`BozzaEpisodio`), UI in [`CaricaMedia.vue`](../apps/web/app/components/media/CaricaMedia.vue)    | [`signers/{bunker,delegation}.ts`](../packages/nostr-core/src/signers/), UI in [`signatures.vue`](../apps/web/app/pages/tools/signatures.vue), [`stores/{banco,deleghe}.ts`](../apps/web/app/stores/) |
 
 Note the row that is missing: **there is no exportable proposal for 10154**.
 Updating the card of a podcast you do not own is possible _only_ by
@@ -102,7 +111,7 @@ sequenceDiagram
     participant RelayA as Relay A
     participant RelayB as Relay B
 
-    Me->>Client: Profile -> "Podcast": title, description
+    Me->>Client: Podcast -> Show: title, description
     opt cover not uploaded yet
         Me->>Client: "Upload an image"
         Client->>Blossom: PUT /upload
@@ -158,8 +167,8 @@ sequenceDiagram
     end
 ```
 
-You can also start straight from _Media → Podcast_ with a file that is already
-ready, skipping the Audio page. And at any point before "Compose event",
+You can also start straight from _Podcast → Episodes → New episode_ with a
+file that is already ready. And at any point before "Compose event",
 **"Save as draft"** puts the work away — useful when a piece is still
 missing, typically the episode image.
 
@@ -196,7 +205,7 @@ sequenceDiagram
     MyClient->>Relay: EVENT kind 10154 (pubkey = the podcast's)
 ```
 
-One detail that matters: choosing the delegation in _Profile → Podcast_, the
+One detail that matters: choosing the delegation in _Podcast → Show_ (coming soon), the
 form **does not start empty and does not start from my profile** — it goes
 looking on the relays for the last card published by that key
 (`perCoordinata(10154, undefined, pubkeyDelegata)`) and loads it for editing.
@@ -236,7 +245,7 @@ sequenceDiagram
 ```
 
 The synchronous alternative exists and is, in outline, identical to case 3:
-from _Media → Podcast_, with an active delegation, the "Who signs" field
+from _Podcast → Episodes → New episode_, with an active delegation (coming soon), the "Who signs" field
 appears and the button becomes "Ask for the signature and publish". You pick
 one or the other depending on whether the key holder is reachable at the same
 moment.
@@ -329,31 +338,28 @@ left to find out when the listeners disappear.
 
 ## The RSS feed: the same story seen from outside Nostr
 
-The feed (_Profile → RSS feed_, under the podcast card) is not a seventh use
-case: it is a **read-only projection** of a key's kind 54 and 10154 events,
-generated by an external service (not by this client — see
-[`doc/api-to-build.md`](../doc/api-to-build.md), Prompts F/G) because neither
-GitHub Pages nor Blossom can serve a stable URL. It is worth repeating here
+The feed (_Podcast → Feed_) is not a seventh use case: it is a **read-only
+projection** of a key's kind 54 and 10154 events. NostrPad builds it in the
+browser and publishes it as a static file on the key's NIP-5A site, where any
+gateway serves it — see [NSITE.md](NSITE.md). It is worth repeating here
 because all six cases above are its source: **whichever identity publishes the
-episode or the card — your own, delegated, by proposal — it ends up in the
-same feed**, the one of the npub that appears as the `pubkey` on the event.
-The feed neither knows nor cares _how_ that event was composed; it only knows
-whose signature is on it.
+episode or the card, it ends up in the same feed**, the one of the npub that
+appears as the `pubkey` on the event. The feed neither knows nor cares _how_
+that event was composed; it only knows whose signature is on it.
 
-The "RSS feed" card verifies the feed by actually downloading it and compares
-the episodes it contains with the ones the client sees on the relays: if
-something is missing, either a relay was slow when the service built the feed
-(which it keeps a copy of for a few minutes), or the event ended up on a relay
-the service does not read from — the same "every relay for a podcast" rule
-explained above. For the second case there is «Redistribute to the relays», in
-that card and in the podcast card: it sends the card and the episodes, already
-signed, to every write relay.
+A static feed is rebuilt from what the relays return at that moment, and
+public relays do not always keep podcast events. So before republishing,
+NostrPad compares the new feed with the one the site serves, by episode GUID,
+and **blocks the publication if an episode would disappear**: the missing ones
+can be searched on other relays (the same signed events are copied back) or
+restored from the published feed (a new kind 54 with the same GUID, date and
+file). After a new episode NostrPad offers to rebuild the feed at once.
 
 ## Stable address and moving from another host
 
 A podcast that already lives elsewhere — Spotify for Creators, Anchor,
 Buzzsprout — has listeners, a place in every directory, Lightning splits and
-comments attached to it. Moving it to NMC must not cost any of that. The apps
+comments attached to it. Moving it to NostrPad must not cost any of that. The apps
 only see the feed, so the question is narrow: **after the old host's redirect,
 does the new feed look like the same podcast, with the same episodes?** Three
 things decide it, and the client now writes all three into the events.
@@ -366,26 +372,28 @@ things decide it, and the client now writes all three into the events.
   every later host**. An old feed that does not declare one still has one: the
   UUIDv5 of its address, which is what the import computes (from the address
   the feed declares for itself, falling back to the one it was read from).
-  NMC writes it on the 10154 as a NIP-73 identifier and never recomputes it.
+  NostrPad writes it on the 10154 as a NIP-73 identifier and never recomputes it.
 - **The episodes' GUIDs.** Apple documents that it matches episodes by GUID:
-  change it and the episode appears twice, with its statistics reset. NMC's
+  change it and the episode appears twice, with its statistics reset. NostrPad's
   feed used the event id as the GUID; an imported episode now carries its
   original GUID as a NIP-73 identifier, and the feed uses that.
 - **The original dates.** `created_at` is the moment of signing, which for an
   import is today. The original date goes in `published_at` (as NIP-23 and
   NIP-71 do), and the feed uses it for `<pubDate>` and for the order.
 
-### The tags NMC adds to NIP-F4
+### The tags NostrPad adds to NIP-F4
 
-NIP-F4 has no field for any of this. These are NMC's conventions, read by the
-feed service (Prompt K in [`doc/api-to-build.md`](../doc/api-to-build.md)) and
-by any client that wants them.
+NIP-F4 has no field for any of this. These are NostrPad's conventions, read by
+its own feed builder (`buildPodcastFeed`), by the external service's (Prompt K
+in [`doc/api-to-build.md`](../doc/api-to-build.md)) and by any client that
+wants them.
 
 | Tag                                                                                   | On           | Feed element                                           |
 | ------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------ |
 | `["i", "podcast:item:guid:<guid>"]` + `["k", "podcast:item:guid"]`                    | 54           | `<guid>` (NIP-73)                                      |
 | `["i", "podcast:guid:<uuid>"]` + `["k", "podcast:guid"]`                              | 10154        | `<podcast:guid>` (NIP-73)                              |
 | `["published_at", "<unix>"]`                                                          | 54           | `<pubDate>` and the order                              |
+| `["audio", "<url>", "<mime>", "<bytes>"]`                                             | 54           | `<enclosure length>`                                   |
 | `["season", "<n>"]`, `["episode", "<n>"]`, `["episode-type", "full\|trailer\|bonus"]` | 54           | `itunes:` and `podcast:` season, episode, episodeType  |
 | `["transcript", "<url>", "<mime>"]`, `["chapters", "<url>", "<mime>"]`                | 54           | `<podcast:transcript>`, `<podcast:chapters>`           |
 | `["feed", "<url>"]`                                                                   | 10154        | `<atom:link rel="self">`, `<itunes:new-feed-url>`      |
@@ -401,62 +409,35 @@ Positional tags drop their empty trailing values. The definitions are in
 ### The stable address
 
 Once an app has subscribed, the feed's URL **is** the podcast. Moving it again
-means another redirect, kept for weeks, and it is only possible while the old
-name is still yours. So the address NMC hands out is never the service's
-technical one (`…/v0/feed/<npub>.xml`): it is an address the creator chose,
-written in the 10154's `feed` tag so it follows the key to every device.
-**Without a stable address that has passed its check, NMC shows no feed URL,
-generates no OPML and offers no submission link.** A new podcast without a
-domain of its own therefore waits for the NMC domain; that is deliberate.
+means another redirect, kept for weeks, and a static feed cannot redirect by
+itself. So the address is chosen in _Podcast → Feed_ before submitting the
+feed anywhere, and written in the 10154's `feed` tag so it follows the key to
+every device:
 
-| Way                                      | How the domain reaches the feed                                                                              | Whose name                                                         | State       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------- |
-| **1. Your domain, with an intermediary** | Your reverse proxy (Caddy, nginx, a Cloudflare Worker) asks the service for the feed and answers with a 200  | Yours                                                              | Active      |
-| **2. Your domain, via CNAME**            | A CNAME to `feeds.<NMC domain>` and a TXT `_nmc.<domain>` with your npub; the service issues the certificate | Yours                                                              | Coming soon |
-| **3. An NMC subdomain**                  | `<name>.<suffix>`, set up by the operator; the suffix is `duckdns.org` until the NMC domain exists           | The operator's, who commits to a 301 to your new feed if you leave | Active      |
+| Way                      | Address                                                                | Whose name    |
+| ------------------------ | ---------------------------------------------------------------------- | ------------- |
+| **The nsite gateway**    | `https://<npub>.nsite.run/feed.xml`                                    | the gateway's |
+| **A domain of your own** | `https://podcast.example.com/feed.xml`, a reverse proxy to the gateway | yours         |
 
-**Never an HTTP redirect in front of the service**: the apps follow a 301 and
-remember where it lands, which would be the technical address again.
+**Never an HTTP redirect in front of the gateway**: the apps follow a 301 and
+remember where it lands. The browser cannot check a domain of one's own (the
+gateway sends no CORS headers): open the address and look.
 
-The check («Verify address», in the podcast card) downloads the stable address
-and the technical one and requires the same `podcast:guid` and the same episode
-GUIDs. It tells apart a redirect (wrong configuration), an address the browser
-cannot read (nearly always an intermediary that does not pass the service's
-CORS header on) and another feed. The feed's own self link names the stable
-address because the card carries it and the service reads it (Prompt K,
-deployed since 30 October 2026).
+Managed addresses — a CNAME to a NostrPad domain, or a subdomain the operator
+hands out — need the external service and a NostrPad domain: they are
+«coming soon», and their code (`useDominiGestiti`, `IndirizzoStabile`) is kept
+but switched off.
 
-Way 3 works today under the configured suffix
-(`NUXT_PUBLIC_FEED_SUBDOMAIN_SUFFIX`, `duckdns.org` until the NMC domain
-exists): writing `breviarticolitest` gives
-`https://breviarticolitest.duckdns.org/feed.xml`, and moving to the NMC domain
-changes that one value, not the code. Until the service hands names out by
-itself, the operator turns each name on by hand on the server (a certificate
-for the name, and the name mapped to the key's technical feed in the reverse
-proxy). NMC keeps the name only after the same check as way 1: an address that
-does not serve this key's feed yet is reported as «not active», and no `feed`
-tag is written. Podcasts on a `duckdns.org` name will need a move (a 301 from
-that name plus `itunes:new-feed-url`) when the NMC domain arrives; their
-`podcast:guid` does not change, because it is written once in the card.
-
-Way 2 needs the NMC domain, because every creator's CNAME points at a target
-name that must stay for ever. It appears as «Coming soon» and can be tried end
-to end on a simulation that calls nothing, signs nothing and writes no `feed`
-tag. Registration through the service, for both ways 2 and 3, turns on only
-when the operator sets `NUXT_PUBLIC_FEED_DOMINI_GESTITI=true` **and** the
-service declares it in `GET /v0/feed/domini/capacita` (Prompts L and M). The
-real requests are signed with NIP-98 (kind 27235) by the podcast's key: that
-is how the service knows, without accounts, that a name belongs to a key.
-
-The service's own address is configuration, not code
-(`NUXT_PUBLIC_MEDIA_MANAGER_URL`, replaceable in the settings): when the APIs
-move to the NMC domain, the intermediaries pointing at the technical address
-need updating, but the creators' stable addresses do not change.
+**The show's identity** (`podcast:guid`) is written into the card once: at
+import it is inherited from the old feed; for a new podcast it is computed
+from the address chosen in the Feed tab, or — when none was chosen — from the
+address the feed is first published at, and written into the card right
+after that first publication.
 
 ### Which key
 
 Asked before the first card, on the import and in the profile: the active
-identity, or **a dedicated key** NMC creates. A dedicated key separates the
+identity, or **a dedicated key** NostrPad creates. A dedicated key separates the
 show from the person, allows more than one podcast, and can one day be handed
 over. Creating it: the key is born encrypted (NIP-49) and its nsec is shown
 once, with an encrypted backup to download and a confirmation before anything
@@ -467,68 +448,50 @@ both built from the endpoints in use and sent to the indexers too, leaving out
 what only this device can reach; then the active identity switches to it, and its card names the personal key as `host`. Both stay among the
 identities saved in the browser, each locked behind its own password.
 
-When the key already has a card, what the import does depends on that card:
+When the key already has a card, the import has two cases only:
 
 - **The same show**: the card has the `podcast:guid` the import inherits. It
   is a second batch, or a run resumed after an interruption. The import
   resumes: no question about the key, the card stays as it is, and only the
   missing episodes are published.
-- **A card with a stable address** (the `feed` tag): NMC has handed its feed
-  out, so it is another podcast out there. The import will not replace it. Two
-  podcasts do not fit on one key, and replacing a distributed one would turn
-  it into another show for everyone following it. The way on is a dedicated
-  key.
-- **A card with platform links and no stable address**: the links may belong
-  to another show, or to this very show on its old host. That happens when the
-  card was made by hand while the show still lived there. Only the creator
-  knows which, so the import asks. «Same show» lets it replace the card field
-  by field, with the inherited identity, keeping the links. «Another podcast»
-  protects the card, as above.
-- **A card with no signs**: the import asks whether it is already on a
-  platform, and protects it until the answer is no.
+- **Another podcast**: one podcast per key, so the imported one goes on a
+  **dedicated key**, without questions. Replacing a card that is out there
+  would turn that podcast into another show for everyone following it.
+
+The same rule holds in _Podcast → Show_: «Start another podcast» offers only a
+dedicated key.
 
 ### Moving a podcast, step by step
 
-1. **Import** (_Media → Podcast → Import a podcast from another host_). Read
-   the old feed by URL, or paste it. The show's page on Spotify, Apple
-   Podcasts, Amazon Music, YouTube or Podcast Index is not a feed: those
-   platforms read the host's feed, and the import says where to find it. A
-   feed with `<podcast:locked>yes` stops
-   here: the old host protects it, and it has to be unlocked there. The preview
-   shows the inherited identity, the warnings, what will not be carried
-   (`podcast:soundbite`, `podcast:alternateEnclosure`, `podcast:location`,
-   `podcast:license`…), the Lightning split with the old host's fee recipient
-   unticked, and the episodes.
-2. **Choose the key**, then publish the card and the episodes. The files are
-   copied to Blossom by default — the podcast stops depending on the old host,
-   whose account can then be closed — or left at their original URLs. Each
-   file is asked about first (BUD-06 `HEAD /upload`). **An episode whose audio
-   or image cannot be copied is not published**: it waits, with the reason
-   (Spotify's CDN, for one, does not let a browser download its files). Attach
-   the file downloaded from the old host's panel, go without an image, or
-   publish it with the original URLs by choice; running the import again also
-   tries the waiting ones once more. So every episode goes out once, with its
-   final files, and never needs a second version just to change them. A
-   transcript or chapters file that cannot be copied keeps its original URL,
-   with a note. While episodes are waiting, the comparison before the redirect
-   reports them missing, and the platforms card says so. Above the safety
-   limit (2 GB, fixed for now; the service is meant to set it later) the import
-   goes in batches, newest first; running it again skips what is already on
-   the key.
-   A file can still be replaced later, in _Media → Podcast → Episodi
-   pubblicati_: the episode is published again with the same GUID and date,
-   which the feed shows in place of the old one, and a deletion request
-   (NIP-09, kind 5) asks relays and clients to drop the old version.
-3. **Set the stable address** in the podcast card and publish the card again.
-4. **Compare** (_RSS feed → Coming from another host?_) the old feed with
-   NMC's. It must say the redirect is safe: same identity, every old episode
-   under its GUID.
-5. **Redirect on the old host.** On Spotify for Creators it is a setting; the
-   account stays open, and the redirect must stay on for at least four weeks,
-   better for ever.
-6. **Do not resubmit** where the show already is: _Media → Podcast →
-   Platforms_ marks them, from the links saved at import. YouTube is the
-   exception, below.
+1. **Import** (_Podcast → Import_). Read the old feed by URL, or paste it or
+   upload the file. The show's page on Spotify, Apple Podcasts, Amazon Music,
+   YouTube or Podcast Index is not a feed: those platforms read the host's
+   feed, and the import says where to find it. A feed with
+   `<podcast:locked>yes` stops here. The preview shows the inherited identity,
+   the warnings, what will not be carried (`podcast:soundbite`,
+   `podcast:alternateEnclosure`, `podcast:location`, `podcast:license`…), the
+   Lightning split with the old host's fee recipient unticked, and the
+   episodes.
+2. **Choose the key**, then publish the card and the episodes. **The files are
+   copied to Blossom automatically.** A file that cannot be copied (Spotify's
+   CDN, for one, does not let a browser download its files) stays at its
+   original address: the episode is published and plays, and _Podcast →
+   Episodes_ marks it, to be replaced once the file is downloaded from the old
+   host's panel — same GUID and date, with a deletion request (NIP-09) for the
+   old version. **Episodes without a GUID** take their original audio URL as
+   GUID, which is how the apps already knew them. The audio's size, declared
+   by the old feed or measured on upload, is saved in the episode (a fourth
+   element of its `audio` tag), so the feed never has to ask a server that
+   does not answer browsers. Above the safety limit (2 GB) the import goes in
+   batches, newest first; running it again skips what is already on the key.
+3. **Publish the feed** (_Podcast → Feed_): choose the address, prepare,
+   publish, check.
+4. **Redirect on the old host** to that address. On Spotify for Creators it is
+   a setting; the account stays open, and the redirect must stay on for at
+   least four weeks, better for ever.
+5. **Do not resubmit** where the show already is: _Podcast → Distribution_
+   marks those platforms, from the links saved at import, and shows the
+   redirect steps instead of «Submit». YouTube is the exception, below.
 
 ### The platforms
 
@@ -543,7 +506,7 @@ When the key already has a card, what the import does depends on that card:
 
 YouTube needs care of its own. It turns the feed into videos: unlink the old
 feed in YouTube Studio, link the new one, and start from the episodes
-published after the newest one YouTube already has — NMC proposes the date of
+published after the newest one YouTube already has — NostrPad proposes the date of
 the newest imported episode. Titles and descriptions must carry no HTML (the
 import turns descriptions into plain text), an episode's audio cannot be
 replaced after YouTube has ingested it, and the ownership check goes to the
@@ -551,10 +514,12 @@ feed's email.
 
 ## The tags we do not know, and the `client` tag
 
-Every event that leaves here carries `["client", "NostrMediaClient"]`
-(NIP-89): it says what composed it, and it replaces another client's name when
-you republish an event read elsewhere — because that new event is written by
-this program.
+Every event that leaves here carries `["client", "NostrPad-beta"]` (NIP-89):
+it says what composed it. It is added at signing time — it never appears in a
+form or a preview, and it cannot be chosen — and it replaces another client's
+name when you republish an event read elsewhere, because that new event is
+written by this program. The signing desk, which signs other people's events,
+adds nothing.
 
 The other side of the same choice: **editing an event does not delete what the
 form cannot represent**. When a published event is reopened, the tags the kind
@@ -589,16 +554,13 @@ where they are starting from:
   podcast** that already has published episodes: nothing intercepts it,
   because "rotating the key" is, to the client, simply "using a different
   identity", indistinguishable from any other key change.
-- **The managed stable addresses wait for the NMC domain.** Until then the
-  only active way is the creator's own intermediary; a podcast without a
-  domain of its own does not get a feed URL from NMC.
+- **The managed stable addresses wait for a NostrPad domain** and the
+  external service: until then, the nsite gateway or a domain of one's own.
 - **The redirect itself is the creator's to do**, on the old host's panel, and
-  so is YouTube Studio: NMC checks parity and guides, it has no access to
+  so is YouTube Studio: NostrPad checks parity and guides, it has no access to
   either.
-- **A catalogue of more than 200 episodes loses some in the feed** until the
-  feed service has Prompt N: it reads 200 episodes chosen by the day they were
-  signed — the import day — not by their date. The parity check shows the
-  missing GUIDs before any redirect.
+- **NIP-46 delegation is coming soon**: until then, the exportable proposal
+  is the only way to have another key sign an episode.
 - **Episodes born on a key before an import stay in its feed.** The client
   cannot delete events (no kind 5 yet): the import lists them, and the way out
   is a dedicated key.
