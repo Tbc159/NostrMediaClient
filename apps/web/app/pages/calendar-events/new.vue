@@ -18,8 +18,10 @@ const rotta = useRoute()
 /** True when an already published event is being reopened. */
 const modifica = ref(false)
 
+const { t } = useI18n()
 useHead({
-  title: () => (modifica.value ? 'Modifica evento' : 'Nuovo evento') + ' · NostrMediaClient',
+  title: () =>
+    `${modifica.value ? t('calendar.editEvent') : t('calendar.newEvent')} · ${t('brand')}`,
 })
 
 /** All day → kind 31922, with a time → kind 31923. */
@@ -137,7 +139,9 @@ async function riapri(kind: number, d: string): Promise<void> {
       oraFine.value = fine.time
     }
   } catch (e) {
-    esistente.errore.value = `L’evento pubblicato non è interpretabile: ${e instanceof Error ? e.message : String(e)}`
+    esistente.errore.value = t('calendar.unreadable', {
+      reason: e instanceof Error ? e.message : String(e),
+    })
   }
 }
 
@@ -246,7 +250,7 @@ function componi(): void {
   const kind = tuttoIlGiorno.value ? 31922 : 31923
   const definizione = getKindDefinition(kind)
   if (!definizione) {
-    bozza.errore.value = `Kind ${kind} non registrato.`
+    bozza.errore.value = t('calendar.noKind', { kind })
     return
   }
 
@@ -316,107 +320,104 @@ function nuovo(): void {
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">
-          {{ modifica ? 'Modifica evento' : 'Nuovo evento' }}
+        <h1 class="text-3xl font-bold tracking-tight">
+          {{ modifica ? t('calendar.editEvent') : t('calendar.newEvent') }}
         </h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">
-          Kind {{ tuttoIlGiorno ? '31922 — su data' : '31923 — con orario' }} (NIP-52).
+        <p class="mt-1 text-[var(--testo-tenue)]">
+          {{ tuttoIlGiorno ? t('calendar.kindDate') : t('calendar.kindTime') }}
         </p>
       </div>
-      <BaseButton to="/calendar-events" variant="fantasma">← Torna al calendario</BaseButton>
+      <BaseButton to="/calendar-events" variant="fantasma">← {{ t('common.back') }}</BaseButton>
     </div>
 
     <ClientOnly>
       <div
         v-if="esistente.caricamento.value"
-        class="superficie h-16 animate-pulse rounded-xl border"
+        class="superficie h-16 animate-pulse rounded-[var(--raggio)] border"
       />
       <BaseAlert v-if="esistente.errore.value" tono="pericolo">
         {{ esistente.errore.value }}
       </BaseAlert>
       <BaseAlert v-if="modifica" tono="info">
-        Stai modificando un evento già pubblicato. Ripubblicandolo con lo stesso identificatore
-        <code class="font-mono text-xs">{{ identificatore.slice(0, 8) }}…</code>
-        il relay sostituisce la versione precedente: è così che funziona la modifica sugli eventi
-        addressable.
+        {{ t('calendar.editing', { id: `${identificatore.slice(0, 8)}…` }) }}
       </BaseAlert>
       <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
         {{ identita.motivoNonFirmabile }}
-        <NuxtLink to="/settings" class="underline">Vai alle impostazioni</NuxtLink>
-        .
+        <NuxtLink to="/settings" class="underline">{{ t('common.goToSettings') }}</NuxtLink>
       </BaseAlert>
     </ClientOnly>
 
     <BaseCard>
       <form class="flex flex-col gap-5" @submit.prevent="componi">
         <fieldset class="flex flex-col gap-3">
-          <legend class="sr-only">Tipo di evento</legend>
-          <label class="flex items-center gap-2 text-sm">
-            <input v-model="tuttoIlGiorno" type="checkbox" class="size-4" />
-            Evento di un giorno intero, senza orario
+          <legend class="sr-only">{{ t('calendar.type') }}</legend>
+          <label class="flex items-center gap-2">
+            <input v-model="tuttoIlGiorno" type="checkbox" class="size-5" />
+            {{ t('calendar.allDay') }}
+            <BaseInfoTip :text="t('calendar.allDayInfo')" />
           </label>
-          <p class="text-xs text-[var(--testo-tenue)]">
-            Un compleanno o una festività è «il 3 marzo» ovunque lo si guardi: senza orario non
-            serve un fuso, e non si rischia di spostarlo di un giorno.
-          </p>
         </fieldset>
 
-        <BaseField v-slot="{ id, describedBy }" label="Titolo" required>
+        <BaseField v-slot="{ id, describedBy }" :label="t('articles.title')" required>
           <BaseInput :id="id" v-model="titolo" :described-by="describedBy" />
         </BaseField>
 
-        <BaseField v-slot="{ id, describedBy }" label="Descrizione">
+        <BaseField v-slot="{ id, describedBy }" :label="t('calendar.description')">
           <BaseTextarea :id="id" v-model="descrizione" :rows="4" :described-by="describedBy" />
         </BaseField>
 
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Sommario"
-          hint="Riga breve mostrata negli elenchi."
+          :label="t('articles.summary')"
+          :hint="t('calendar.summaryHint')"
         >
           <BaseInput :id="id" v-model="sommario" :described-by="describedBy" />
         </BaseField>
 
         <!-- ── When ── -->
-        <div class="flex flex-col gap-4 rounded-lg border border-[var(--bordo)] p-4">
-          <h2 class="text-sm font-medium">Quando</h2>
+        <div class="flex flex-col gap-4 rounded-2xl border border-[var(--bordo)] p-4">
+          <h2 class="text-base font-semibold">{{ t('calendar.when') }}</h2>
 
           <div class="grid gap-4 sm:grid-cols-2">
-            <BaseField v-slot="{ id, describedBy }" label="Data di inizio" required>
-              <BaseInput :id="id" v-model="dataInizio" type="date" :described-by="describedBy" />
+            <BaseField v-slot="{ id, describedBy }" :label="t('calendar.start')" required>
+              <BaseDatePicker :id="id" v-model="dataInizio" :described-by="describedBy" />
             </BaseField>
-            <BaseField v-if="!tuttoIlGiorno" v-slot="{ id, describedBy }" label="Ora di inizio">
-              <BaseInput :id="id" v-model="oraInizio" type="time" :described-by="describedBy" />
+            <BaseField
+              v-if="!tuttoIlGiorno"
+              v-slot="{ id, describedBy }"
+              :label="t('calendar.startTime')"
+            >
+              <BaseTimePicker :id="id" v-model="oraInizio" :described-by="describedBy" />
             </BaseField>
           </div>
 
-          <label class="flex items-center gap-2 text-sm">
-            <input v-model="conFine" type="checkbox" class="size-4" />
-            L’evento ha una fine
+          <label class="flex items-center gap-2">
+            <input v-model="conFine" type="checkbox" class="size-5" />
+            {{ t('calendar.hasEnd') }}
           </label>
 
           <div v-if="conFine" class="grid gap-4 sm:grid-cols-2">
             <BaseField
               v-slot="{ id, describedBy }"
-              label="Data di fine"
-              :hint="
-                tuttoIlGiorno
-                  ? 'Esclusiva: per un evento di un solo giorno metti il giorno dopo, o togli la fine.'
-                  : undefined
-              "
+              :label="t('calendar.end')"
+              :info="tuttoIlGiorno ? t('calendar.endExclusive') : undefined"
             >
-              <BaseInput :id="id" v-model="dataFine" type="date" :described-by="describedBy" />
+              <BaseDatePicker :id="id" v-model="dataFine" :described-by="describedBy" />
             </BaseField>
-            <BaseField v-if="!tuttoIlGiorno" v-slot="{ id, describedBy }" label="Ora di fine">
-              <BaseInput :id="id" v-model="oraFine" type="time" :described-by="describedBy" />
+            <BaseField
+              v-if="!tuttoIlGiorno"
+              v-slot="{ id, describedBy }"
+              :label="t('calendar.endTime')"
+            >
+              <BaseTimePicker :id="id" v-model="oraFine" :described-by="describedBy" />
             </BaseField>
           </div>
 
           <template v-if="!tuttoIlGiorno">
             <BaseField
               v-slot="{ id, describedBy }"
-              label="Fuso orario"
-              hint="Il fuso in cui l’evento va letto: viene conservato accanto all’istante."
+              :label="t('calendar.timezone')"
+              :info="t('calendar.timezoneInfo')"
             >
               <BaseSelect
                 :id="id"
@@ -428,14 +429,14 @@ function nuovo(): void {
 
             <div
               v-if="anteprimaInizio"
-              class="rounded-md bg-[var(--sfondo-alt)] p-3 text-xs leading-relaxed"
+              class="rounded-xl bg-[var(--sfondo-alt)] p-3 text-sm leading-relaxed"
             >
               <p>
-                <strong>Nel fuso dell’evento:</strong>
+                <strong>{{ t('calendar.inEventZone') }}</strong>
                 {{ anteprimaInizio.nelFuso }}
               </p>
               <p v-if="anteprimaInizio.diverso" class="mt-1 text-[var(--testo-tenue)]">
-                <strong>Sul tuo orologio:</strong>
+                <strong>{{ t('calendar.onYourClock') }}</strong>
                 {{ anteprimaInizio.quiDaTe }}
               </p>
             </div>
@@ -443,7 +444,7 @@ function nuovo(): void {
         </div>
 
         <!-- ── Where and who ── -->
-        <BaseField v-slot="{ id, describedBy }" label="Luogo">
+        <BaseField v-slot="{ id, describedBy }" :label="t('calendar.place')">
           <BaseInput :id="id" v-model="luogo" :described-by="describedBy" />
         </BaseField>
 
@@ -456,35 +457,31 @@ function nuovo(): void {
         -->
         <MediaCampoImmagine
           v-model="immagine"
-          label="Immagine"
-          hint="Locandina o copertina: caricala da qui, scegline una già su Blossom, oppure incolla l’indirizzo di una immagine già online."
+          :label="t('calendar.image')"
+          :hint="t('calendar.imageHint')"
         />
 
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Partecipanti"
-          hint="Chiavi pubbliche esadecimali, separate da spazio o virgola."
+          :label="t('calendar.participants')"
+          :hint="t('calendar.participantsHint')"
         >
           <BaseInput :id="id" v-model="partecipanti" :described-by="describedBy" />
         </BaseField>
 
-        <BaseField
-          v-slot="{ id, describedBy }"
-          label="Hashtag"
-          hint="Uno alla volta: «Invio» lo aggiunge. Quelli letti da un evento di un altro client restano come li ha scritti."
-        >
+        <BaseField v-slot="{ id, describedBy }" label="Hashtag" :hint="t('calendar.hashtagHint')">
           <div class="flex flex-col gap-2">
             <ul v-if="hashtag.length" class="flex flex-wrap gap-2">
               <li
                 v-for="h in hashtag"
                 :key="h"
-                class="superficie flex items-center gap-2 rounded-md border px-2 py-1 text-sm"
+                class="superficie flex items-center gap-2 rounded-full border px-3 py-1 text-sm"
               >
                 <span>{{ h }}</span>
                 <button
                   type="button"
                   class="text-xs underline"
-                  :aria-label="`Togli ${h}`"
+                  :aria-label="t('calendar.removeTag', { tag: h })"
                   @click="togliHashtag(h)"
                 >
                   ×
@@ -502,7 +499,7 @@ function nuovo(): void {
                 />
               </div>
               <BaseButton size="sm" :disabled="!nuovoHashtag.trim()" @click="aggiungiHashtag">
-                Aggiungi
+                {{ t('calendar.add') }}
               </BaseButton>
             </div>
           </div>
@@ -516,7 +513,7 @@ function nuovo(): void {
 
         <div class="flex flex-wrap gap-2">
           <BaseButton type="submit" variant="primario" :disabled="!puoComporre">
-            Componi evento
+            {{ t('compose.compose') }}
           </BaseButton>
           <ClientOnly>
             <template v-if="bozza.template.value && !bozza.pubblicato.value">
@@ -526,7 +523,7 @@ function nuovo(): void {
                 :disabled="!identita.puoFirmare"
                 @click="bozza.firmaEPubblica()"
               >
-                {{ bozza.firmato.value ? 'Pubblica' : 'Firma e pubblica' }}
+                {{ bozza.firmato.value ? t('compose.publish') : t('compose.signAndPublish') }}
               </BaseButton>
               <BaseButton
                 v-if="!bozza.firmato.value"
@@ -535,25 +532,24 @@ function nuovo(): void {
                 :disabled="!identita.puoFirmare"
                 @click="bozza.firma()"
               >
-                Solo firma
+                {{ t('compose.signOnly') }}
               </BaseButton>
             </template>
           </ClientOnly>
           <BaseButton v-if="bozza.template.value" variant="fantasma" @click="nuovo">
-            Nuovo evento
+            {{ t('calendar.newEvent') }}
           </BaseButton>
         </div>
 
         <ClientOnly>
           <p v-if="bozza.template.value" class="text-xs text-[var(--testo-tenue)]">
-            Destinazione:
+            {{ t('compose.destination') }}
             <template v-for="(r, i) in bozza.invio.destinazioni.value" :key="r">
               <template v-if="i > 0">,</template>
               <code>{{ r }}</code>
             </template>
-            — modificabili da
-            <NuxtLink to="/settings" class="underline">impostazioni</NuxtLink>
-            .
+            ·
+            <NuxtLink to="/settings" class="underline">{{ t('nav.settings') }}</NuxtLink>
           </p>
         </ClientOnly>
 
@@ -563,26 +559,22 @@ function nuovo(): void {
       </form>
     </BaseCard>
 
-    <BaseCard v-if="bozza.invio.esito.value" title="Esito della pubblicazione">
+    <BaseCard v-if="bozza.invio.esito.value" :title="t('compose.result')">
       <PublishResult :esito="bozza.invio.esito.value" />
       <BaseAlert v-if="bozza.invio.esito.value.riuscita" tono="info" class="mt-3">
-        <NuxtLink to="/calendar-events" class="underline">Vai al calendario</NuxtLink>
-        per rileggerlo dai relay. Se non compare subito, il relay può metterci qualche istante a
-        renderlo interrogabile.
+        <NuxtLink to="/calendar-events" class="underline">
+          {{ t('calendar.goToCalendar') }}
+        </NuxtLink>
+        · {{ t('calendar.mayTakeAMoment') }}
       </BaseAlert>
     </BaseCard>
 
-    <BaseCard v-if="bozza.template.value" title="Evento">
+    <BaseCard v-if="bozza.template.value" :title="t('compose.event')">
       <EventPreview :template="bozza.template.value" :firmato="bozza.firmato.value" />
     </BaseCard>
 
     <BaseAlert tono="info">
-      Gli eventi calendario sono
-      <strong>addressable</strong>
-      : ripubblicandoli con lo stesso identificatore
-      <code class="font-mono text-xs">{{ identificatore.slice(0, 8) }}…</code>
-      il relay sostituisce la versione precedente. È così che funziona la modifica, e per questo
-      l’identificatore non va rigenerato quando correggi un evento esistente.
+      {{ t('calendar.addressable', { id: `${identificatore.slice(0, 8)}…` }) }}
     </BaseAlert>
   </div>
 </template>

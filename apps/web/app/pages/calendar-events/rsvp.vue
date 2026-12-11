@@ -9,8 +9,9 @@ const rotta = useRoute()
 /** True when an answer already given is being changed. */
 const modifica = ref(false)
 
+const { t } = useI18n()
 useHead({
-  title: () => (modifica.value ? 'Cambia risposta' : 'Rispondi all’invito') + ' · NostrMediaClient',
+  title: () => `${modifica.value ? t('rsvp.change') : t('rsvp.answer')} · ${t('brand')}`,
 })
 
 const identificatore = ref(newCalendarIdentifier())
@@ -20,11 +21,11 @@ const stato = ref<'accepted' | 'declined' | 'tentative'>('accepted')
 const disponibilita = ref<'busy' | 'free'>('busy')
 const nota = ref('')
 
-const risposte = [
-  { id: 'accepted' as const, testo: 'Parteciperò' },
-  { id: 'tentative' as const, testo: 'Forse' },
-  { id: 'declined' as const, testo: 'Non parteciperò' },
-]
+const risposte = computed(() => [
+  { id: 'accepted' as const, testo: t('rsvp.accepted') },
+  { id: 'tentative' as const, testo: t('rsvp.tentative') },
+  { id: 'declined' as const, testo: t('rsvp.declined') },
+])
 
 const coordinataValida = computed(() => /^\d+:[0-9a-f]{64}:.*$/i.test(coordinata.value.trim()))
 
@@ -67,14 +68,16 @@ async function riapri(d: string): Promise<void> {
       ...(dati.note ? { note: dati.note } : {}),
     })
   } catch (e) {
-    esistente.errore.value = `La risposta pubblicata non è interpretabile: ${e instanceof Error ? e.message : String(e)}`
+    esistente.errore.value = t('rsvp.unreadable', {
+      reason: e instanceof Error ? e.message : String(e),
+    })
   }
 }
 
 function componi(): void {
   const definizione = getKindDefinition(31925)
   if (!definizione) {
-    bozza.errore.value = 'Kind 31925 non registrato.'
+    bozza.errore.value = t('calendar.noKind', { kind: 31925 })
     return
   }
 
@@ -100,32 +103,30 @@ function componi(): void {
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">
-          {{ modifica ? 'Cambia la tua risposta' : 'Rispondi all’invito' }}
+        <h1 class="text-3xl font-bold tracking-tight">
+          {{ modifica ? t('rsvp.change') : t('rsvp.answer') }}
         </h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">Kind 31925 — RSVP (NIP-52).</p>
+        <p class="mt-1 text-[var(--testo-tenue)]">{{ t('rsvp.lead') }}</p>
       </div>
-      <BaseButton to="/calendar-events" variant="fantasma">← Torna al calendario</BaseButton>
+      <BaseButton to="/calendar-events" variant="fantasma">← {{ t('common.back') }}</BaseButton>
     </div>
 
     <ClientOnly>
       <div
         v-if="esistente.caricamento.value"
-        class="superficie h-16 animate-pulse rounded-xl border"
+        class="superficie h-16 animate-pulse rounded-[var(--raggio)] border"
       />
       <BaseAlert v-if="esistente.errore.value" tono="pericolo">
         {{ esistente.errore.value }}
       </BaseAlert>
 
       <BaseAlert v-if="modifica" tono="info">
-        Ripubblicando con lo stesso identificatore la risposta precedente viene sostituita, invece
-        di affiancarsi: l’organizzatore non si ritrova con due risposte contraddittorie.
+        {{ t('rsvp.replaces') }}
       </BaseAlert>
 
       <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
         {{ identita.motivoNonFirmabile }}
-        <NuxtLink to="/settings" class="underline">Vai alle impostazioni</NuxtLink>
-        .
+        <NuxtLink to="/settings" class="underline">{{ t('common.goToSettings') }}</NuxtLink>
       </BaseAlert>
     </ClientOnly>
 
@@ -133,9 +134,9 @@ function componi(): void {
       <form class="flex flex-col gap-4" @submit.prevent="componi">
         <BaseField
           v-slot="{ id, describedBy }"
-          label="Evento"
+          :label="t('rsvp.event')"
           required
-          hint="Coordinata nella forma kind:pubkey:identificatore. Arriva da sé partendo da un evento del calendario."
+          :info="t('rsvp.eventInfo')"
         >
           <BaseInput
             :id="id"
@@ -146,12 +147,12 @@ function componi(): void {
         </BaseField>
 
         <fieldset class="flex flex-col gap-2">
-          <legend class="mb-1 text-sm font-medium">La tua risposta</legend>
+          <legend class="mb-1 text-sm font-semibold">{{ t('rsvp.yourAnswer') }}</legend>
           <label
             v-for="r in risposte"
             :key="r.id"
-            class="superficie flex cursor-pointer items-center gap-3 rounded-lg border p-3"
-            :class="stato === r.id ? 'border-[var(--accento)]' : ''"
+            class="superficie flex cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] p-3"
+            :class="stato === r.id ? 'border-[var(--accento)] bg-[var(--accento-tenue)]' : ''"
           >
             <input v-model="stato" type="radio" :value="r.id" />
             <span class="text-sm">{{ r.testo }}</span>
@@ -159,20 +160,20 @@ function componi(): void {
         </fieldset>
 
         <fieldset v-if="stato !== 'declined'" class="flex flex-col gap-2">
-          <legend class="mb-1 text-sm font-medium">Disponibilità in quel momento</legend>
+          <legend class="mb-1 text-sm font-semibold">{{ t('rsvp.availability') }}</legend>
           <div class="flex gap-4 text-sm">
             <label class="flex items-center gap-2">
               <input v-model="disponibilita" type="radio" value="busy" />
-              occupato
+              {{ t('rsvp.busy') }}
             </label>
             <label class="flex items-center gap-2">
               <input v-model="disponibilita" type="radio" value="free" />
-              libero
+              {{ t('rsvp.free') }}
             </label>
           </div>
         </fieldset>
 
-        <BaseField v-slot="{ id, describedBy }" label="Nota">
+        <BaseField v-slot="{ id, describedBy }" :label="t('rsvp.note')">
           <BaseTextarea :id="id" v-model="nota" :rows="2" :described-by="describedBy" />
         </BaseField>
 
@@ -184,7 +185,7 @@ function componi(): void {
 
         <div class="flex flex-wrap gap-2">
           <BaseButton type="submit" variant="primario" :disabled="!coordinataValida">
-            Componi evento
+            {{ t('compose.compose') }}
           </BaseButton>
           <ClientOnly>
             <BaseButton
@@ -194,7 +195,7 @@ function componi(): void {
               :disabled="!identita.puoFirmare"
               @click="bozza.firmaEPubblica()"
             >
-              {{ bozza.firmato.value ? 'Pubblica' : 'Firma e pubblica' }}
+              {{ bozza.firmato.value ? t('compose.publish') : t('compose.signAndPublish') }}
             </BaseButton>
           </ClientOnly>
         </div>
@@ -205,19 +206,14 @@ function componi(): void {
       </form>
     </BaseCard>
 
-    <BaseCard v-if="bozza.invio.esito.value" title="Esito della pubblicazione">
+    <BaseCard v-if="bozza.invio.esito.value" :title="t('compose.result')">
       <PublishResult :esito="bozza.invio.esito.value" />
     </BaseCard>
 
-    <BaseCard v-if="bozza.template.value" title="Evento">
+    <BaseCard v-if="bozza.template.value" :title="t('compose.event')">
       <EventPreview :template="bozza.template.value" :firmato="bozza.firmato.value" />
     </BaseCard>
 
-    <BaseAlert tono="info">
-      La risposta punta alla
-      <strong>coordinata</strong>
-      dell’evento e non al suo id: gli eventi di calendario sono modificabili, e legare la risposta
-      all’id la aggancerebbe a una versione che l’organizzatore può sostituire.
-    </BaseAlert>
+    <BaseAlert tono="info">{{ t('rsvp.coordinate') }}</BaseAlert>
   </div>
 </template>

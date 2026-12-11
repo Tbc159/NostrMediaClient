@@ -1,5 +1,6 @@
 <script setup lang="ts">
-useHead({ title: 'Calendario · NostrMediaClient' })
+const { t } = useI18n()
+useHead({ title: () => `${t('nav.calendarEvents')} · ${t('brand')}` })
 
 const elenco = useEventiPropri([31922, 31923], { limite: 100 })
 
@@ -34,8 +35,8 @@ const passati = computed(() =>
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">I tuoi eventi</h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">Kind 31922 e 31923, letti dai relay.</p>
+        <h1 class="text-3xl font-bold tracking-tight">{{ t('nav.calendarEvents') }}</h1>
+        <p class="mt-1 text-[var(--testo-tenue)]">{{ t('calendar.lead') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <BaseButton
@@ -44,54 +45,59 @@ const passati = computed(() =>
           :loading="elenco.caricamento.value"
           @click="elenco.carica()"
         >
-          Aggiorna
+          {{ t('common.refresh') }}
         </BaseButton>
-        <BaseButton to="/calendar-events/new" variant="primario">Nuovo evento</BaseButton>
+        <BaseButton to="/calendar-events/new" variant="primario">
+          {{ t('calendar.newEvent') }}
+        </BaseButton>
       </div>
     </div>
 
     <BaseAlert v-if="elenco.errore.value" tono="pericolo">{{ elenco.errore.value }}</BaseAlert>
 
     <ClientOnly>
-      <SenzaIdentita v-if="elenco.senzaIdentita.value" cosa="gli eventi di calendario" />
+      <SenzaIdentita v-if="elenco.senzaIdentita.value" :cosa="t('calendar.what')" />
 
       <div v-else-if="elenco.caricamento.value && !ordinati.length" class="flex flex-col gap-3">
-        <div v-for="n in 2" :key="n" class="superficie h-28 animate-pulse rounded-xl border" />
+        <div
+          v-for="n in 2"
+          :key="n"
+          class="superficie h-28 animate-pulse rounded-[var(--raggio)] border"
+        />
       </div>
 
       <BaseCard v-else-if="!ordinati.length">
         <div class="flex flex-col items-center gap-3 py-6 text-center">
-          <p class="text-sm text-[var(--testo-tenue)]">
-            Non hai eventi di calendario sui relay di lettura.
+          <p class="text-[var(--testo-tenue)]">
+            {{ t('calendar.none') }}
           </p>
-          <BaseButton to="/calendar-events/new" variant="primario">Componi un evento</BaseButton>
+          <BaseButton to="/calendar-events/new" variant="primario">
+            {{ t('calendar.composeOne') }}
+          </BaseButton>
         </div>
       </BaseCard>
 
       <template v-else>
         <section v-if="futuri.length" class="flex flex-col gap-3">
-          <h2 class="text-sm font-semibold text-[var(--testo-tenue)]">In programma</h2>
+          <h2 class="text-sm font-semibold text-[var(--testo-tenue)]">
+            {{ t('calendar.upcoming') }}
+          </h2>
           <EventKindRenderer v-for="e in futuri" :key="e.id" :evento="e" />
         </section>
 
         <section v-if="passati.length" class="flex flex-col gap-3">
-          <h2 class="text-sm font-semibold text-[var(--testo-tenue)]">Già svolti</h2>
+          <h2 class="text-sm font-semibold text-[var(--testo-tenue)]">{{ t('calendar.past') }}</h2>
           <EventKindRenderer v-for="e in passati" :key="e.id" :evento="e" />
         </section>
       </template>
     </ClientOnly>
 
     <div class="grid gap-4 sm:grid-cols-2">
-      <BaseCard title="31922 — su data" subtitle="Compleanni, festività, ferie.">
-        <p class="text-sm text-[var(--testo-tenue)]">
-          Nessun orario e nessun fuso. «Il 3 marzo» resta il 3 marzo ovunque lo si guardi.
-        </p>
+      <BaseCard :title="t('calendar.dateKindTitle')" :subtitle="t('calendar.dateKindSub')">
+        <p class="text-sm text-[var(--testo-tenue)]">{{ t('calendar.dateKindText') }}</p>
       </BaseCard>
-      <BaseCard title="31923 — con orario" subtitle="Riunioni, concerti, dirette.">
-        <p class="text-sm text-[var(--testo-tenue)]">
-          Istante assoluto più il fuso in cui va mostrato: un evento alle 09:00 a Tokyo resta alle
-          09:00 a Tokyo anche visto da Roma.
-        </p>
+      <BaseCard :title="t('calendar.timeKindTitle')" :subtitle="t('calendar.timeKindSub')">
+        <p class="text-sm text-[var(--testo-tenue)]">{{ t('calendar.timeKindText') }}</p>
       </BaseCard>
     </div>
   </div>
