@@ -1293,5 +1293,35 @@
       "amazon": "A check is sent to the email in the feed.",
       "youtube": "A code is sent to the email in the feed (itunes:email)."
     }
+  },
+  "profile": {
+    "lead": "Kind 0: how you appear on Nostr. Your podcast has its own card, in the Podcast section.",
+    "what": "your profile",
+    "unreadable": "The published profile cannot be read: {why}",
+    "nothingLoaded": "No profile was found on the relays: publishing now would replace any existing profile with these fields alone.",
+    "replaces": "Publishing replaces the whole profile: a field left empty does not stay as it was, it disappears.",
+    "bot": "This account is a bot",
+    "otherFields": "The published profile also has {list}: fields written by another client, not shown here but kept as they are.",
+    "reload": "Reload from the relays",
+    "fields": {
+      "displayName": "Display name",
+      "displayNameInfo": "How you want to appear.",
+      "name": "Username",
+      "nameInfo": "No spaces: a short handle.",
+      "website": "Website",
+      "websiteInfo": "Your site, shown on your profile.",
+      "nip05": "NIP-05 identifier",
+      "nip05Info": "In the form name@domain.tld: a domain vouches for your key.",
+      "lud16": "Lightning address",
+      "lud16Info": "To receive zaps.",
+      "about": "About",
+      "picture": "Picture",
+      "pictureHint": "Square, about 400 × 400.",
+      "bannerHint": "Wide, about 1500 × 500."
+    },
+    "podcast": {
+      "title": "Your podcast",
+      "text": "The show card, feed and episodes are in the Podcast section."
+    }
   }
 }

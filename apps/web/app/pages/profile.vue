@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { getKindDefinition } from '@nmc/nostr-core'
 
-useHead({ title: 'Profilo · NostrMediaClient' })
+/**
+ * The profile (kind 0): the person, not the podcast — the show's card has its
+ * own section. Loaded from the relays first, because publishing replaces the
+ * whole profile: a field missing here would disappear.
+ */
+const { t } = useI18n()
+useHead({ title: () => `${t('nav.profile')} · ${t('brand')}` })
 
 const identita = useIdentity()
 const bozza = useEventDraft()
@@ -84,7 +90,9 @@ async function carica(): Promise<void> {
     conservatiProfilo.fotografa(definizione, trovato, dati)
     daPubblicato.value = true
   } catch (e) {
-    esistente.errore.value = `Il profilo pubblicato non è interpretabile: ${e instanceof Error ? e.message : String(e)}`
+    esistente.errore.value = t('profile.unreadable', {
+      why: e instanceof Error ? e.message : String(e),
+    })
   }
 }
 
@@ -104,7 +112,7 @@ watch(
 function componi(): void {
   const definizione = getKindDefinition(0)
   if (!definizione) {
-    bozza.errore.value = 'Kind 0 non registrato.'
+    bozza.errore.value = 'Kind 0?'
     return
   }
 
@@ -131,30 +139,25 @@ function componi(): void {
 }
 
 const campi = [
-  { modello: 'nome', label: 'Nome breve', hint: 'Senza spazi, come uno username.' },
-  { modello: 'nomeVisualizzato', label: 'Nome visualizzato', hint: 'Come vuoi comparire.' },
-  { modello: 'immagine', label: 'Immagine', hint: 'URL. Puoi caricarla dalla sezione media.' },
-  { modello: 'copertina', label: 'Copertina', hint: 'URL dell’immagine di sfondo.' },
-  { modello: 'sito', label: 'Sito', hint: '' },
-  { modello: 'nip05', label: 'Identificatore NIP-05', hint: 'Nella forma nome@dominio.tld.' },
-  { modello: 'lud16', label: 'Indirizzo Lightning', hint: 'Per ricevere zap.' },
+  { modello: 'nomeVisualizzato', chiave: 'displayName' },
+  { modello: 'nome', chiave: 'name' },
+  { modello: 'sito', chiave: 'website' },
+  { modello: 'nip05', chiave: 'nip05' },
+  { modello: 'lud16', chiave: 'lud16' },
 ] as const
 
-const valori = { nome, nomeVisualizzato, immagine, copertina, sito, nip05, lud16 }
+const valori = { nome, nomeVisualizzato, sito, nip05, lud16 }
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">Il tuo profilo</h1>
-        <p class="mt-1 text-sm text-[var(--testo-tenue)]">Kind 0 — sostituibile.</p>
-      </div>
-      <BaseButton to="/all-posts" variant="fantasma">← Torna agli eventi</BaseButton>
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight">{{ t('nav.profile') }}</h1>
+      <p class="mt-1 text-[var(--testo-tenue)]">{{ t('profile.lead') }}</p>
     </div>
 
     <ClientOnly>
-      <SenzaIdentita v-if="!identita.autenticato" cosa="il profilo" />
+      <SenzaIdentita v-if="!identita.autenticato" :cosa="t('profile.what')" />
 
       <template v-else>
         <div
@@ -164,99 +167,131 @@ const valori = { nome, nomeVisualizzato, immagine, copertina, sito, nip05, lud16
         <BaseAlert v-if="esistente.errore.value" tono="avviso">
           {{ esistente.errore.value }}
         </BaseAlert>
-
-        <BaseAlert tono="avviso">
-          Il profilo sostituisce per intero la versione precedente: un campo lasciato vuoto
-          <strong>non resta com’era, sparisce</strong>
-          .
-          <template v-if="!daPubblicato">
-            Qui non è stato caricato nulla dai relay, quindi pubblicando ora sovrascriveresti un
-            eventuale profilo esistente con questi soli campi.
-          </template>
+        <BaseAlert v-if="!esistente.caricamento.value && !daPubblicato" tono="avviso">
+          {{ t('profile.nothingLoaded') }}
         </BaseAlert>
-
         <BaseAlert v-if="identita.motivoNonFirmabile" tono="avviso">
           {{ identita.motivoNonFirmabile }}
-          <NuxtLink to="/settings" class="underline">Vai alle impostazioni</NuxtLink>
-          .
         </BaseAlert>
 
-        <BaseCard>
-          <form class="flex flex-col gap-4" @submit.prevent="componi">
-            <BaseField
-              v-for="c in campi"
-              :key="c.modello"
-              v-slot="{ id, describedBy }"
-              :label="c.label"
-              :hint="c.hint || undefined"
-            >
-              <BaseInput :id="id" v-model="valori[c.modello].value" :described-by="describedBy" />
-            </BaseField>
-
-            <BaseField v-slot="{ id, describedBy }" label="Descrizione">
-              <BaseTextarea :id="id" v-model="descrizione" :rows="4" :described-by="describedBy" />
-            </BaseField>
-
-            <label class="flex items-center gap-2 text-sm">
-              <input v-model="bot" type="checkbox" />
-              Dichiara che questo account è un bot
-            </label>
-
-            <EventTagAggiuntivi
-              v-model="tagExtraProfilo"
-              :nomi-del-form="nomiDelFormProfilo"
-              :da-evento-esistente="daPubblicato"
-            />
-
-            <!--
-              Other clients' JSON fields are not edited from here: a value can
-              be an object, and a JSON editor in the middle of the profile
-              would be an invitation to break it. We say that they are there
-              and that they stay — which is what matters to know.
-            -->
-            <p v-if="nomiCampiEstranei.length" class="text-xs text-[var(--testo-tenue)]">
-              Nel profilo pubblicato ci sono anche
-              <template v-for="(c, i) in nomiCampiEstranei" :key="c">
-                <template v-if="i > 0">,</template>
-                <code>{{ c }}</code>
-              </template>
-              : campi scritti da un altro client, che questa pagina non mostra ma
-              <strong>conserva</strong>
-              così come sono.
-            </p>
-
-            <div class="flex flex-wrap gap-2">
-              <BaseButton type="submit" variant="primario">Componi evento</BaseButton>
-              <BaseButton
-                v-if="bozza.template.value && !bozza.pubblicato.value"
-                variant="primario"
-                :loading="bozza.inCorso.value || bozza.invio.inCorso.value"
-                :disabled="!identita.puoFirmare"
-                @click="bozza.firmaEPubblica()"
+        <div class="split">
+          <BaseCard>
+            <form class="flex flex-col gap-4" @submit.prevent="componi">
+              <BaseField
+                v-for="c in campi"
+                :key="c.modello"
+                v-slot="{ id, describedBy }"
+                :label="t(`profile.fields.${c.chiave}`)"
+                :info="t(`profile.fields.${c.chiave}Info`)"
               >
-                {{ bozza.firmato.value ? 'Pubblica' : 'Firma e pubblica' }}
+                <BaseInput :id="id" v-model="valori[c.modello].value" :described-by="describedBy" />
+              </BaseField>
+
+              <BaseField v-slot="{ id, describedBy }" :label="t('profile.fields.about')">
+                <BaseTextarea
+                  :id="id"
+                  v-model="descrizione"
+                  :rows="4"
+                  :described-by="describedBy"
+                />
+              </BaseField>
+
+              <label class="flex items-center gap-2">
+                <input v-model="bot" type="checkbox" />
+                {{ t('profile.bot') }}
+              </label>
+
+              <EventTagAggiuntivi
+                v-model="tagExtraProfilo"
+                :nomi-del-form="nomiDelFormProfilo"
+                :da-evento-esistente="daPubblicato"
+              />
+
+              <!--
+                Other clients' JSON fields are not edited from here: a value can
+                be an object, and a JSON editor in the middle of the profile
+                would be an invitation to break it. We say that they are there
+                and that they stay — which is what matters to know.
+              -->
+              <p v-if="nomiCampiEstranei.length" class="text-sm text-[var(--testo-tenue)]">
+                {{ t('profile.otherFields', { list: nomiCampiEstranei.join(', ') }) }}
+              </p>
+
+              <BaseAlert tono="info">{{ t('profile.replaces') }}</BaseAlert>
+
+              <div class="flex flex-wrap gap-2">
+                <BaseButton type="submit" variant="primario">
+                  {{ t('compose.compose') }}
+                </BaseButton>
+                <BaseButton
+                  v-if="bozza.template.value && !bozza.pubblicato.value"
+                  variant="primario"
+                  :loading="bozza.inCorso.value || bozza.invio.inCorso.value"
+                  :disabled="!identita.puoFirmare"
+                  @click="bozza.firmaEPubblica()"
+                >
+                  {{ bozza.firmato.value ? t('compose.publish') : t('compose.signAndPublish') }}
+                </BaseButton>
+                <BaseButton
+                  variant="fantasma"
+                  :loading="esistente.caricamento.value"
+                  @click="carica"
+                >
+                  {{ t('profile.reload') }}
+                </BaseButton>
+              </div>
+
+              <EventPreview
+                v-if="bozza.template.value"
+                :template="bozza.template.value"
+                :firmato="bozza.firmato.value"
+              />
+              <PublishProgress :invio="bozza.invio" />
+              <BaseAlert v-if="bozza.errore.value" tono="pericolo">
+                {{ bozza.errore.value }}
+              </BaseAlert>
+              <PublishResult v-if="bozza.invio.esito.value" :esito="bozza.invio.esito.value" />
+            </form>
+          </BaseCard>
+
+          <div class="flex flex-col gap-6">
+            <BaseCard>
+              <MediaCampoImmagine
+                v-model="immagine"
+                :label="t('profile.fields.picture')"
+                :hint="t('profile.fields.pictureHint')"
+              />
+            </BaseCard>
+            <BaseCard>
+              <MediaCampoImmagine
+                v-model="copertina"
+                label="Banner"
+                :hint="t('profile.fields.bannerHint')"
+              />
+            </BaseCard>
+            <BaseCard :title="t('profile.podcast.title')">
+              <p class="text-sm">{{ t('profile.podcast.text') }}</p>
+              <BaseButton size="sm" class="mt-3" to="/podcast/show">
+                {{ t('nav.podcast') }}
               </BaseButton>
-              <BaseButton variant="fantasma" :loading="esistente.caricamento.value" @click="carica">
-                Ricarica dai relay
-              </BaseButton>
-            </div>
-
-            <PublishProgress :invio="bozza.invio" />
-
-            <BaseAlert v-if="bozza.errore.value" tono="pericolo">
-              {{ bozza.errore.value }}
-            </BaseAlert>
-          </form>
-        </BaseCard>
-
-        <BaseCard v-if="bozza.invio.esito.value" title="Esito della pubblicazione">
-          <PublishResult :esito="bozza.invio.esito.value" />
-        </BaseCard>
-
-        <BaseCard v-if="bozza.template.value" title="Evento">
-          <EventPreview :template="bozza.template.value" :firmato="bozza.firmato.value" />
-        </BaseCard>
+            </BaseCard>
+          </div>
+        </div>
       </template>
     </ClientOnly>
   </div>
 </template>
+
+<style scoped>
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

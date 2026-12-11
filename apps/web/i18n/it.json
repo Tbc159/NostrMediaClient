@@ -1293,5 +1293,35 @@
       "amazon": "Manda una verifica all’email nel feed.",
       "youtube": "Manda un codice all’email nel feed (itunes:email)."
     }
+  },
+  "profile": {
+    "lead": "Kind 0: come appari su Nostr. Il tuo podcast ha una scheda sua, nella sezione Podcast.",
+    "what": "il tuo profilo",
+    "unreadable": "Il profilo pubblicato non è interpretabile: {why}",
+    "nothingLoaded": "Sui relay non è stato trovato nessun profilo: pubblicando ora sostituiresti un eventuale profilo esistente con questi soli campi.",
+    "replaces": "Pubblicando sostituisci il profilo per intero: un campo lasciato vuoto non resta com’era, sparisce.",
+    "bot": "Questo account è un bot",
+    "otherFields": "Il profilo pubblicato ha anche {list}: campi scritti da un altro client, che qui non si vedono ma restano come sono.",
+    "reload": "Ricarica dai relay",
+    "fields": {
+      "displayName": "Nome visualizzato",
+      "displayNameInfo": "Come vuoi comparire.",
+      "name": "Nome utente",
+      "nameInfo": "Senza spazi: un nome breve.",
+      "website": "Sito",
+      "websiteInfo": "Il tuo sito, mostrato nel profilo.",
+      "nip05": "Identificatore NIP-05",
+      "nip05Info": "Nella forma nome@dominio.tld: un dominio garantisce per la tua chiave.",
+      "lud16": "Indirizzo Lightning",
+      "lud16Info": "Per ricevere zap.",
+      "about": "Descrizione",
+      "picture": "Immagine",
+      "pictureHint": "Quadrata, circa 400 × 400.",
+      "bannerHint": "Larga, circa 1500 × 500."
+    },
+    "podcast": {
+      "title": "Il tuo podcast",
+      "text": "Scheda, feed ed episodi sono nella sezione Podcast."
+    }
   }
 }
